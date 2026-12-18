@@ -19,6 +19,7 @@ import { UpdateModal } from './components/modals/Update'
 import { StatusBar } from './components/status/StatusBar'
 import { Toaster } from './components/ui/toast'
 import { apiCall, capitalize } from './lib/api'
+import { stripMarkerBlocks } from './lib/amneziaPremium'
 import { useMobileNavStyle } from './lib/mobile-nav-style'
 import { useLazyMount } from './lib/loader'
 import { ONLINE_PING_INTERVAL_MS, LOCAL_ROUTER_ID, routerId } from './lib/multi-routers/model'
@@ -77,6 +78,7 @@ interface ModalManagerProps {
   onAddToConfig: (content: string, type: string, position: 'start' | 'end') => void
   onReplace: (kind: 'proxy' | 'provider', content: string, oldName: string, renameRefs: boolean) => void
   onImportTemplate: (url: string) => Promise<void>
+  onStripAmneziaBlocks: () => void
   openModal: (modal: string) => void
 }
 
@@ -87,6 +89,7 @@ const ModalManager = memo(function ModalManager({
   onAddToConfig,
   onReplace,
   onImportTemplate,
+  onStripAmneziaBlocks,
   openModal,
 }: ModalManagerProps) {
   const { modals, dispatch } = useModalContext()
@@ -118,7 +121,7 @@ const ModalManager = memo(function ModalManager({
       {mountImport && <ImportModal onGenerate={onGenerate} onAddToConfig={onAddToConfig} onReplace={onReplace} />}
       {mountAmneziaImport && <ImportAmneziaModal onAddToConfig={onAddToConfig} />}
       {mountTemplate && <TemplateModal onImport={onImportTemplate} />}
-      {mountSettings && <SettingsModal />}
+      {mountSettings && <SettingsModal onStripAmneziaBlocks={onStripAmneziaBlocks} />}
       {mountGeoScan && <GeoScanModal />}
       {mountGeoExplorer && <GeoExplorerModal />}
       {mountRouteTest && <RouteTesterModal />}
@@ -324,6 +327,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             timezone: data.log.timezone,
             authEnabled: !!data.auth?.enabled,
             multiRouter: data.plugins?.multi_router ?? false,
+            amneziaPremium: data.plugins?.amnezia_premium ?? false,
             hiddenConfigFiles: data.ui?.hidden_files ?? [],
           },
         })
@@ -483,7 +487,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         }
 
         if (core === 'mihomo') {
-          const marker = type === 'proxy' ? 'proxies:' : 'proxy-providers:'
+          const marker = type === 'proxy' ? 'proxies:' : type === 'proxy-group' ? 'proxy-groups:' : 'proxy-providers:'
           const markerRegex = new RegExp(`^${marker}(.*)$`, 'm')
           const markerMatch = current.match(markerRegex)
 
@@ -565,6 +569,24 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
     },
     [dispatch, showToast]
   )
+
+  /**
+   * Удаление блоков Amnezia Premium из config.yaml при отключении плагина.
+   * Редактор смонтирован постоянно (панели скрываются CSS-классом), поэтому
+   * активный редактор синхронизируем через replaceAll — иначе «Сохранить»
+   * запишет устаревший контент с маркерами.
+   */
+  const stripAmneziaBlocks = useCallback(() => {
+    const appState = getAppState()
+    const index = appState.configs.findIndex((c) => c.file.endsWith('/config.yaml') || c.file === 'config.yaml')
+    if (index < 0) return
+    const config = appState.configs[index]
+    const stripped = stripMarkerBlocks(config.content)
+    if (stripped === config.content) return
+    const editor = configActionsRef.current.getActiveIndex() === index ? editorRef.current : null
+    if (editor) editor.replaceAll(stripped)
+    else dispatch({ type: 'UPDATE_CONFIG_DIRTY', index, content: stripped, isDirty: stripped !== config.savedContent })
+  }, [dispatch])
 
   useEffect(() => {
     if (activeCore !== 'xray') return
@@ -733,6 +755,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             onOpenRouteTest={() => openModal('showRouteTestModal')}
             onOpenBackups={() => openModal('showBackupsModal')}
             onRefreshConfigs={() => loadConfigs(undefined, false, true)}
+            onAddToConfig={addToConfig}
           />
         </div>
       </main>
@@ -747,6 +770,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         onAddToConfig={addToConfig}
         onReplace={onReplace}
         onImportTemplate={importTemplate}
+        onStripAmneziaBlocks={stripAmneziaBlocks}
         openModal={openModal}
       />
     </div>
