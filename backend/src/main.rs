@@ -1,3 +1,4 @@
+mod amnezia_premium;
 mod api_relay;
 mod auth;
 mod backuper;
@@ -542,6 +543,12 @@ async fn main() {
         .route(
             "/api/route-test",
             get(route_test::get_route_test_meta).post(route_test::post_route_test),
+        )
+        .route("/api/amnezia-premium/list", post(amnezia_premium::list))
+        .route("/api/amnezia-premium/config", post(amnezia_premium::config))
+        .route(
+            "/api/amnezia-premium/list-cache",
+            get(amnezia_premium::list_cache_get).put(amnezia_premium::list_cache_put),
         )
         .route(
             "/api/healthcheck",
