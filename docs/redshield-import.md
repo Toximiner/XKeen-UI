@@ -11,8 +11,14 @@
 кабинет (email + пароль), по аналогии с «Импорт Amnezia Premium»: панель стран →
 конфиг выбранной страны → outbound в mihomo.
 
-Не цели MVP: WG/AWG/OpenVPN-конфиги (только VLESS/Reality), вход по коду устройства
-(tv-code, требует реверса мобильного API), eSIM/платежи.
+Не цели MVP: VLESS/Reality (эндпоинты `/xray/*` описаны ниже как второй этап), WG/AWG2/AWG3-варианты
+(берём классический `awg` — он совпадает с нашим парсером junk-ключей), OpenVPN/PPTP, вход по коду
+устройства (tv-code, требует реверса мобильного API), eSIM/платежи.
+
+**MVP-протокол — AmneziaWG (`awg`)**: RedShield отдаёт классический AWG `.conf`
+(INI `[Interface]/[Peer]` с junk-ключами `Jc/Jmin/Jmax/S1/S2/H1-H4`) — его целиком
+переваривает существующий конвейер `parseAmneziaConfig` → `convertToMihomo`
+(`frontend/src/lib/amnezia.ts`) из Amnezia Premium.
 
 ## 2. RedShield API (подтверждено 22.12.2026 живыми запросами)
 
@@ -37,10 +43,14 @@
 | `/domains` | GET, без токена | `{apps,downloads,my,site}` |
 | `/captcha/altcha/challenge` | GET, без токена | `{algorithm:"SHA-256",challenge,maxnumber:100000,salt,signature}` |
 | `/login` | POST `{email,password,altcha_response,recapcha_token:""}` | `{token}` |
-| `/xray/metadata` | GET | `{locations[],ports[],max_keys:10,img_path,home_country_codes[]}` |
-| `/xray` | GET | список активных конфигов: `[{uuid,name,url,location_code,last_online}]` |
-| `/xray/` | POST `{home_country_code,location_code,port,alt_hosts_flag}` | конфиг, поле `url` = готовая `vless://` (XTLS-Reality) |
-| `/xray/{uuid}` | DELETE | освобождение слота |
+| `/xray/metadata` | GET | *(этап 2, VLESS)* `{locations[],ports[],max_keys:10,...}` |
+| `/awg/metadata` | GET | `{locations[],ports[],max_keys:10,img_path,...}` — список стран для AWG |
+| `/awg` | GET | список активных AWG-конфигов (id для `dl/2`) |
+| `/awg/` | POST `{name, location, port, country_blocks_vpn}` | создать конфиг (занимает слот) |
+| `/awg/dl/2` | POST `{key:<id>, malware, ad, tracker}` | **текст `.conf` AWG** (полный, с приватным ключом) |
+| `/awg/{id}` | DELETE *(схема подтверждения TBD)* | освобождение слота |
+| `/xray/` | POST | *(этап 2)* конфиг c `url` = `vless://` |
+| `/xray/{uuid}` | DELETE | *(этап 2)* освобождение слота |
 | `/profile` | GET | аккаунт/подписка (для диагностики) |
 
 ALTCHA — стандартный proof-of-work: подобрать `number ≤ maxnumber`, что
@@ -59,7 +69,7 @@ challenge, number, salt, signature})`. ≤100k итераций — доли с�
 | Маршрут XKeen | Назначение | Бюджет запросов RSV |
 |---|---|---|
 | `POST /api/redshield/list` | список стран | 1 login (если нет токена) + 1 GET metadata |
-| `POST /api/redshield/config` | конфиг страны: создать → забрать `url` → **сразу DELETE** | 2–3 POST/DELETE |
+| `POST /api/redshield/config` | конфиг страны: создать → `dl/2` забрать `.conf` → **сразу DELETE** | login (кэш) + 3 запроса |
 | `GET/PUT /api/redshield/list-cache` | кэш списка стран на устройстве (`XKEEN_CONF_DIR/redshield-list-cache.json`) | 0 |
 
 Тело запросов несёт `{domain?, email, password, token?, ...}` — backend stateless
@@ -80,9 +90,13 @@ RSV backend один раз перелогинивается и повторяе
 - между запросами к RSV — пауза ≥ 1.5 с на стороне фронтенда (`acquireFetchSlot`,
   как в `amneziaPremium.ts`); backend ретраит только сетевые ошибки, 1 раз, backoff 3 с;
 - на 429/`too_many_clients` — ретраев нет, человекочитаемая ошибка + cooldown;
-- конфиг страны = строго create → get-url → delete; delete не отменяется ничем, при
+- конфиг страны = строго create → `dl/2` → delete; delete не отменяется ничем, при
   ошибке delete фронтенд показывает «слот может остаться занят» с подсказкой
-  почистить в кабинете.
+  почистить в кабинете;
+- RedShield предлагает `awg`/`awg2`/`awg3` — MVP берёт `awg`; реальный `.conf` покажет,
+  какой версии AWG он соответствует (`detectAmneziaVersion` классифицирует 1.0–3.1) —
+  если окажется AWG2 (параметрыjunk-протокола v2), фронт использует соответствующую
+  ветку конвертера либо AWG2 переносится на этап 2;
 
 ## 4. Frontend
 
@@ -92,8 +106,9 @@ RSV backend один раз перелогинивается и повторяе
   email, пароль, «Войти». Креды в localStorage (как ключ Amnezia), токен отдельно.
 - Вкладка `RedShieldPanel.tsx` на странице mihomo (по образцу `AmneziaPremiumPanel`):
   список стран из metadata (флаг `img_path`+`img`, название), кнопка «Получить конфиг»
-  → vless:// → **парсер из `xray-subscription-config.ts`** (уже понимает `vless://`)
-  → outbound в профиль; индикатор занятости слотов (`max_keys`), бейдж «неофициально».
+  → `.conf` → **`parseAmneziaConfig` + `convertToMihomo` из `frontend/src/lib/amnezia.ts`**
+  (тот же путь, что у Amnezia Premium) → outbound в профиль; индикатор занятости слотов
+  (`max_keys`), бейдж «неофициально».
 - Настройки: `plugins.redshield: bool` (вкладка «Плагины») + опц. `redshield_domain: String`
   (`backend/src/types.rs`, `PluginsSettings`).
 
