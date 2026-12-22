@@ -2754,6 +2754,12 @@
       background-color: color-mix(in oklab, var(--color-primary) 70%, transparent);
     }
   }
+  .bg-primary\/\[0\.07\] {
+    background-color: color-mix(in srgb, rgb(var(--primary-rgb)) 7.000000000000001%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-primary) 7.000000000000001%, transparent);
+    }
+  }
   .bg-purple-400 {
     background-color: var(--color-purple-400);
   }
@@ -3910,6 +3916,10 @@
     --tw-shadow: inset 0 1px 0 var(--tw-shadow-color, rgb(255 255 255/0.95)), inset 0 10px 12px -8px var(--tw-shadow-color, rgb(255 255 255/0.9)), inset 0 -10px 12px -8px var(--tw-shadow-color, rgb(0 0 0/0.08)), inset 0 0 0 1px var(--tw-shadow-color, rgb(255 255 255/0.55)), 0 10px 30px var(--tw-shadow-color, rgb(0 0 0/0.14)), 0 2px 6px var(--tw-shadow-color, rgb(0 0 0/0.06));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
+  .shadow-\[inset_2px_0_0_var\(--color-primary\)\] {
+    --tw-shadow: inset 2px 0 0 var(--tw-shadow-color, var(--color-primary));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
   .shadow-lg {
     --tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -4778,6 +4788,14 @@
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:bg-green-400\/15:hover {
         background-color: color-mix(in oklab, var(--color-green-400) 15%, transparent);
+      }
+    }
+    .hover\:bg-green-500\/25:hover {
+      background-color: color-mix(in srgb, oklch(72.3% 0.219 149.579) 25%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-green-500\/25:hover {
+        background-color: color-mix(in oklab, var(--color-green-500) 25%, transparent);
       }
     }
     .hover\:bg-green-700:hover {
@@ -8141,24 +8159,22 @@
       <div id="cfgEmpty" class="flex-1 min-h-40 flex items-center justify-center text-sm text-muted-foreground">Ещё не получали конфиг — выберите страну справа</div>
       <div id="cfgView" class="hidden flex-1 flex-col">
         <pre id="cfgPre" class="bg-input-background m-3 p-3 rounded-md font-mono text-[13px] tracking-tight leading-relaxed overflow-auto max-h-80"></pre>
-        <div class="mt-auto flex gap-2 border-t border-border bg-muted/10 px-3 py-2">
-          <button class="h-8 flex-1 rounded-md bg-primary text-primary-foreground text-sm flex items-center justify-center gap-1.5 hover:bg-primary/90 active:translate-y-px" onclick="toast('Добавлено в профиль mihomo')">
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-            Добавить в профиль mihomo
-          </button>
+        <div class="mt-auto flex items-center gap-2 border-t border-border bg-muted/10 px-3 py-2">
+          <span class="flex flex-1 items-center gap-1.5 text-[13px] text-green-400">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+            Автоматически добавлено в профиль mihomo
+          </span>
           <button class="h-8 px-3 rounded-md border border-input bg-transparent text-sm hover:bg-muted/30 flex items-center gap-1.5 active:translate-y-px" onclick="toast('Скопировано')">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Скопировать
           </button>
-        </div>
-      </div>
+</div>
     </section>
 
     <!-- страны -->
     <section class="border border-border bg-card rounded-lg flex flex-col">
       <div class="flex items-center gap-2 border-b border-border px-3 py-2">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Страны (38)</h2>
-        <span class="rounded-4xl bg-muted px-2 py-0.5 text-[10px] text-muted-foreground" id="slotChip">2 / 10 слотов</span>
         <button id="btnRefresh" class="ml-auto h-6 px-2 rounded-[min(var(--radius-md),8px)] border border-input text-xs hover:bg-muted/30 active:translate-y-px flex items-center gap-1" onclick="refreshList()">
           <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
           Обновить список
@@ -8174,7 +8190,7 @@
     </section>
   </div>
 
-  <p class="text-[11px] text-muted-foreground">Демо: пароль «bad» → ошибка входа; любой другой → успех. «Получить конфиг» показывает кулдаун 1.2 с и временное zajęтие слота (3/10 → 2/10 после удаления).</p>
+  <p class="text-[11px] text-muted-foreground">Демо: пароль «bad» → ошибка входа; любой другой → успех. «Получить конфиг» добавляет страну в профиль и держит её слот занятым; «в профиле ×» убирает страну и освобождает слот; активная (последняя) страна подсвечена.</p>
 </div>
 
 <!-- модалка -->
@@ -8253,13 +8269,12 @@ PublicKey = psFHE3U3KkznsZj+6xoXlej6We/s96jE3sqKCJXPjBk=
 AllowedIPs = 0.0.0.0/0, ::/0
 Endpoint = ${c.host}:${port}`;
 
-const state = {logged:false, busy:false, cooling:0, busyCode:null, slots:2, used:{}};
+const state = {logged:false, busy:false, cooling:0, busyCode:null, slots:2, used:{}, last:null};
 const $ = (id) => document.getElementById(id);
 const SPIN = '<svg class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path fill="currentColor" class="opacity-75" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"/></svg>';
 
 function renderSlots() {
   $('slotText').textContent = `Занято ${state.slots} из 10 слотов`;
-  $('slotChip').textContent = `${state.slots} / 10 слотов`;
   $('slotSegs').innerHTML = Array.from({length:10},(_,i)=>
     `<div class="h-1.5 w-5 rounded-full ${i<state.slots?'bg-primary':'bg-muted'}"></div>`).join('');
 }
@@ -8279,11 +8294,11 @@ function renderCountries() {
           Получить конфиг</button>`;
       const cd = (state.busy && state.busyCode===c.code)
         ? `<div class="absolute inset-0 rounded-md bg-background/70 flex items-center justify-center text-xs text-muted-foreground">Подождите ${(state.cooling/1000).toFixed(1)} с</div>` : '';
-      return `<div class="relative border-b border-border px-3 py-1.5 flex items-center gap-3 hover:bg-muted/30">
+      return `<div class="relative border-b border-border px-3 py-1.5 flex items-center gap-3 hover:bg-muted/30 ${state.last===c.code?'bg-primary/[0.07] shadow-[inset_2px_0_0_var(--color-primary)]':''}">
         <span class="text-lg leading-none">${c.flag}</span>
         <span class="text-sm">${c.name}</span>
         <span class="ml-auto text-xs font-mono text-muted-foreground">${c.host}:${port}</span>
-        ${state.used[c.code]?'<span class="rounded-4xl bg-green-500/[0.15] text-green-400 px-2 py-0.5 text-[10px]">в профиле</span>':''}
+        ${state.used[c.code]?`<button onclick="dropConf('${c.code}')" title="Убрать из профиля mihomo и освободить слот RedShield" class="rounded-4xl bg-green-500/[0.15] text-green-400 px-2 py-0.5 text-[10px] hover:bg-green-500/25">в профиле ×</button>`:''}
         ${btn}${cd}</div>`;
     }).join('');
 }
@@ -8291,22 +8306,32 @@ function getConf(code) {
   if (state.busy) return;
   const c = COUNTRIES.find(x=>x.code===code);
   const port = document.querySelector('.port.border-primary').dataset.port;
-  state.busy = true; state.busyCode = code; state.slots += 1; state.cooling = 1200;
-  renderSlots(); renderCountries();            // создание конфига = слот занят (3/10)
+  state.busy = true; state.busyCode = code; state.cooling = 1200;
+  renderCountries();                            // POST /awg3/ + dl/2 — «Забираю…»
   setTimeout(()=>{
     $('cfgHost').textContent = `${c.host}:${port}`;
     $('cfgPre').textContent = CONF(c, port);
     $('cfgEmpty').classList.add('hidden');
     $('cfgView').classList.remove('hidden'); $('cfgView').classList.add('flex');
-    state.used[code] = true;
-    state.slots -= 1;                          // конфиг удалён в кабинете — слот свободен
+    if (!state.used[code]) { state.used[code] = true; state.slots += 1; }  // слот держим: конфиг живёт, пока занят слот
+    state.last = code;                           // активная (последняя полученная) — подсветка строки
+    renderSlots(); renderCountries();
+    toast(`${c.name} — автоматически добавлено в профиль mihomo`);
   }, 550);
   const t0 = Date.now();
   const iv = setInterval(()=>{
     state.cooling = Math.max(0, 1200-(Date.now()-t0));
-    if (Date.now()-t0 > 600) renderCountries();  // «Получить конфиг» + кулдаун-оверлей
-    if (state.cooling<=0){clearInterval(iv); state.busy=false; state.busyCode=null; renderSlots(); renderCountries();}
+    if (Date.now()-t0 > 600) renderCountries();
+    if (state.cooling<=0){clearInterval(iv); state.busy=false; state.busyCode=null; renderCountries();}
   }, 100);
+}
+function dropConf(code) {
+  if (state.busy) return;
+  const c = COUNTRIES.find(x=>x.code===code);
+  delete state.used[code]; state.slots -= 1;      // DELETE /awg3/{id}: outbound из профиля + слот свободен
+  if (state.last===code) state.last=null;
+  renderSlots(); renderCountries();
+  toast(`${c.name} — убрана из профиля, слот освобождён`);
 }
 function openModal(editDomain) {
   $('mErr').classList.add('hidden'); $('mProg').classList.add('hidden');
