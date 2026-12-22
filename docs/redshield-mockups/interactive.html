@@ -8095,10 +8095,6 @@
     <div class="flex items-center gap-2 border-b border-border px-3 py-2">
       <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Аккаунт</h2>
       <div id="accActions" class="ml-auto hidden items-center gap-2">
-        <button id="btnRefresh" class="h-8 px-3 rounded-md border border-input bg-transparent text-sm hover:bg-muted/30 flex items-center gap-1.5 active:translate-y-px" onclick="refreshList()">
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
-          Обновить список
-        </button>
         <button class="h-8 px-3 rounded-md border border-input bg-transparent text-sm hover:bg-muted/30 flex items-center gap-1.5 active:translate-y-px" onclick="logout()">
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
           Выйти
@@ -8163,6 +8159,10 @@
       <div class="flex items-center gap-2 border-b border-border px-3 py-2">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Страны (38)</h2>
         <span class="rounded-4xl bg-muted px-2 py-0.5 text-[10px] text-muted-foreground" id="slotChip">2 / 10 слотов</span>
+        <button id="btnRefresh" class="ml-auto h-6 px-2 rounded-[min(var(--radius-md),8px)] border border-input text-xs hover:bg-muted/30 active:translate-y-px flex items-center gap-1" onclick="refreshList()">
+          <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
+          Обновить список
+        </button>
       </div>
       <div class="flex items-center gap-2 px-3 pt-3">
         <span class="text-xs text-muted-foreground">Порт:</span>
