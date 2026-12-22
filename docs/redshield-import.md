@@ -124,7 +124,40 @@ RSV backend один раз перелогинивается и повторяе
 ## 6. Этапы
 
 1. Дизайн (этот документ) → PR (док).
-2. Пробник живыми кредами → фикстуры реальных JSON → уточнение DTO здесь же (коммит в PR дизайна).
-3. Backend: `redshield.rs` + routes + `plugins.redshield` + тесты; `cargo +nightly fmt/clippy/test`.
-4. Frontend: lib + модалка + панель; `bun run build`, prettier.
-5. Проверка на роутере (aarch64/mips сборка не затрагивается новых зависимостей — проверить cargo tree).
+2. ~~Пробник живыми кредами~~ **сделано 22.12.2026** — схемы зафиксированы в разделе 7.
+3. Backend: `redshield.rs` + routes + `plugins.redshield` + тесты; **первым шагом — smoke-тест
+   reqwest/rustls на живом `dl/2`** (см. раздел про TLS-фингерпринт); `cargo +nightly fmt/clippy/test`.
+4. Frontend: lib + модалка + панель (макапы: `/tmp/opencode/redshield-mockups/`); `bun run build`, prettier.
+5. Проверка на роутере (новые зависимости под aarch64/mips32 — контролировать cargo tree).
+
+## 7. Живой прогон (22.12.2026, тестовый аккаунт) — подтвержденные схемы
+
+- **AWG v1 закрыт RedShield**: `POST /awg/` → 400 «Создание конфигураций AmneziaWG 1
+  больше не доступно. Используйте конфигуратор AmneziaWG 3.1». MVP = **`awg3`**.
+- `POST /awg3/` `{name, location, port, alt_hosts_flag:0}` → 200
+  `{id:<uuid>, ip, location, name, port, pub_key}` — id = uuid, он же ключ dl/2 (pub_key → 404).
+- `POST /awg3/dl/2` `{key:<uuid>, malware:false, ad:false, tracker:false}` (строгие bool,
+  числа → 400 с именем Go-структуры `PostAPIV1Awg3Dl2Body`) → текст `.conf`
+  [Interface]/[Peer] с параметрами AWG 3.1 (Jc/Jmin/Jmax/S1-S4/H1-H4,
+  HeaderProtectionKey, RandomTrailers, DisableCookies, KeepaliveTimeout=5-15,
+  RekeyAfterTime, RejectAfterTime, MaxHandshakeAttempts). Образец:
+  `/tmp/opencode/rsv-resp/awg3_conf_sample.txt`. Все параметры уже поддерживает
+  `frontend/src/lib/amnezia.ts` (детект версии + маппинг на mihomo).
+- `DELETE /awg3/{uuid}` → `{ok:true}`.
+- `GET /awg3/metadata` → `{locations:[{code:"LT",eflag:"🇱🇹",host:"lt.lopata.today",
+  img, name, name_ru}], ports:[{default:true,port:12968},{port:13000}], max_keys:10,
+  img_path:"https://img.094u89gcmvhjb.xyz/img/flag/", flag, home_country_codes,
+  country_blocks_vpn}` — 38 локаций; host отдаётся сразу (можно показывать до создания).
+- `GET /profile` → `{email, gdpr_state, vpn_login, vpn_password}` ( vpn_* — креды
+  рукописной настройки, не светить в UI).
+- Логин: 1 попытка с PoW-решением → `{token}` (96 символов).
+
+### ⚠ TLS-фингерпринт клиента (критично для backend)
+
+`dl/2` отвечает **деградированно по JA3**: python urllib/ssl (любой UA) → 200 с телом
+`{"Reader":{}}` вместо конфига; curl (OpenSSL) → полный `.conf`. Мобильный клиент
+ходует TLS-spoofing (`bogdanfinn/utls`). Для reqwest (rustls) ОБЯЗАТЕЛЬНО проверить
+на живом API на первом же этапе; если rustls деградирует — варианты: native-tls
+(проблемно на mips32), HTTP/1.1 vs h2 твики, в крайнем случае легковесный подмес
+отпечатка. Детект деградации в коде: ответ `dl/2` не начинается с `[Interface]` →
+ошибка «сервер не распознал клиент», а не тихая порция мусора в mihomo.
