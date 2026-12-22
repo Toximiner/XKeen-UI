@@ -1,16 +1,10 @@
 <!doctype html>
-<!--
-  XKeen UI · ИНТЕРАКТИВНЫЙ макап вкладки «RedShield» (страница mihomo)
-  Демо-логика без бэкенда: вход (пароль «bad» → ошибка), страны, получение конфига
-  с кулдауном 1.2 с, временное zajęтие слота (3 из 10 → 2 из 10), «Изменить» домен,
-  выход, обновление списка, поиск, порты. Tailwind v4 собран локально и инлайнен (CSP).
-  Это чертёж UX, НЕ рабочий код XKeen.
--->
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Интерактив · Вкладка RedShield (XKeen UI)</title>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>RedShield — макап вкладки (макет XKeen UI)</title>
+<script>var tailwind = {};</script>
 <style>
   /* ─── Токены из frontend/src/globals.css (значения один-в-один) ─── */
   :root {
@@ -559,9 +553,6 @@
   .bottom-5 {
     bottom: calc(var(--spacing) * 5);
   }
-  .bottom-6 {
-    bottom: calc(var(--spacing) * 6);
-  }
   .bottom-8 {
     bottom: calc(var(--spacing) * 8);
   }
@@ -669,9 +660,6 @@
   }
   .m-1 {
     margin: var(--spacing);
-  }
-  .m-3 {
-    margin: calc(var(--spacing) * 3);
   }
   .m-4 {
     margin: calc(var(--spacing) * 4);
@@ -1044,9 +1032,6 @@
   .h-3 {
     height: calc(var(--spacing) * 3);
   }
-  .h-3\.5 {
-    height: calc(var(--spacing) * 3.5);
-  }
   .h-4 {
     height: calc(var(--spacing) * 4);
   }
@@ -1173,9 +1158,6 @@
   .max-h-72 {
     max-height: calc(var(--spacing) * 72);
   }
-  .max-h-80 {
-    max-height: calc(var(--spacing) * 80);
-  }
   .max-h-96 {
     max-height: calc(var(--spacing) * 96);
   }
@@ -1284,9 +1266,6 @@
   .w-1\.5 {
     width: calc(var(--spacing) * 1.5);
   }
-  .w-3\.5 {
-    width: calc(var(--spacing) * 3.5);
-  }
   .w-4 {
     width: calc(var(--spacing) * 4);
   }
@@ -1391,6 +1370,9 @@
   }
   .w-\[120px\] {
     width: 120px;
+  }
+  .w-\[440px\] {
+    width: 440px;
   }
   .w-\[calc\(100vw-3\.375rem-2px\)\] {
     width: calc(100vw - 3.375rem - 2px);
@@ -2105,6 +2087,10 @@
     border-style: var(--tw-border-style);
     border-width: 2px;
   }
+  .border-\[1\.5px\] {
+    border-style: var(--tw-border-style);
+    border-width: 1.5px;
+  }
   .border-x-0 {
     border-inline-style: var(--tw-border-style);
     border-inline-width: 0px;
@@ -2161,12 +2147,6 @@
     border-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 20%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--color-amber-500) 20%, transparent);
-    }
-  }
-  .border-amber-500\/25 {
-    border-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 25%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      border-color: color-mix(in oklab, var(--color-amber-500) 25%, transparent);
     }
   }
   .border-amber-500\/30 {
@@ -2304,12 +2284,6 @@
   .border-primary {
     border-color: var(--color-primary);
   }
-  .border-primary\/30 {
-    border-color: color-mix(in srgb, rgb(var(--primary-rgb)) 30%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      border-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
-    }
-  }
   .border-red-500 {
     border-color: var(--color-red-500);
   }
@@ -2409,12 +2383,6 @@
       background-color: color-mix(in oklab, var(--color-amber-500) 20%, transparent);
     }
   }
-  .bg-amber-500\/\[0\.08\] {
-    background-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 8%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-amber-500) 8%, transparent);
-    }
-  }
   .bg-amber-500\/\[0\.18\] {
     background-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 18%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -2464,6 +2432,12 @@
     background-color: color-mix(in srgb, #000 50%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-black) 50%, transparent);
+    }
+  }
+  .bg-black\/70 {
+    background-color: color-mix(in srgb, #000 70%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-black) 70%, transparent);
     }
   }
   .bg-blue-400 {
@@ -2619,12 +2593,6 @@
       background-color: color-mix(in oklab, var(--color-green-500) 10%, transparent) !important;
     }
   }
-  .bg-green-500\/\[0\.15\] {
-    background-color: color-mix(in srgb, oklch(72.3% 0.219 149.579) 15%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-green-500) 15%, transparent);
-    }
-  }
   .bg-green-600 {
     background-color: var(--color-green-600);
   }
@@ -2746,18 +2714,6 @@
     background-color: color-mix(in srgb, rgb(var(--primary-rgb)) 10%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-primary) 10%, transparent);
-    }
-  }
-  .bg-primary\/70 {
-    background-color: color-mix(in srgb, rgb(var(--primary-rgb)) 70%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-primary) 70%, transparent);
-    }
-  }
-  .bg-primary\/\[0\.07\] {
-    background-color: color-mix(in srgb, rgb(var(--primary-rgb)) 7.000000000000001%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-primary) 7.000000000000001%, transparent);
     }
   }
   .bg-purple-400 {
@@ -3164,6 +3120,9 @@
   }
   .px-6 {
     padding-inline: calc(var(--spacing) * 6);
+  }
+  .px-8 {
+    padding-inline: calc(var(--spacing) * 8);
   }
   .py-0 {
     padding-block: 0px;
@@ -3847,14 +3806,8 @@
   .caret-transparent {
     caret-color: transparent;
   }
-  .accent-\[oklch\(0\.488_0\.243_264\.376\)\] {
-    accent-color: oklch(0.488 0.243 264.376);
-  }
   .opacity-0 {
     opacity: 0%;
-  }
-  .opacity-25 {
-    opacity: 25%;
   }
   .opacity-40 {
     opacity: 40%;
@@ -3914,10 +3867,6 @@
   }
   .shadow-\[inset_0_1px_0_rgb\(255_255_255\/0\.95\)\,inset_0_10px_12px_-8px_rgb\(255_255_255\/0\.9\)\,inset_0_-10px_12px_-8px_rgb\(0_0_0\/0\.08\)\,inset_0_0_0_1px_rgb\(255_255_255\/0\.55\)\,0_10px_30px_rgb\(0_0_0\/0\.14\)\,0_2px_6px_rgb\(0_0_0\/0\.06\)\] {
     --tw-shadow: inset 0 1px 0 var(--tw-shadow-color, rgb(255 255 255/0.95)), inset 0 10px 12px -8px var(--tw-shadow-color, rgb(255 255 255/0.9)), inset 0 -10px 12px -8px var(--tw-shadow-color, rgb(0 0 0/0.08)), inset 0 0 0 1px var(--tw-shadow-color, rgb(255 255 255/0.55)), 0 10px 30px var(--tw-shadow-color, rgb(0 0 0/0.14)), 0 2px 6px var(--tw-shadow-color, rgb(0 0 0/0.06));
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-  .shadow-\[inset_2px_0_0_var\(--color-primary\)\] {
-    --tw-shadow: inset 2px 0 0 var(--tw-shadow-color, var(--color-primary));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .shadow-lg {
@@ -4790,14 +4739,6 @@
         background-color: color-mix(in oklab, var(--color-green-400) 15%, transparent);
       }
     }
-    .hover\:bg-green-500\/25:hover {
-      background-color: color-mix(in srgb, oklch(72.3% 0.219 149.579) 25%, transparent);
-    }
-    @supports (color: color-mix(in lab, red, red)) {
-      .hover\:bg-green-500\/25:hover {
-        background-color: color-mix(in oklab, var(--color-green-500) 25%, transparent);
-      }
-    }
     .hover\:bg-green-700:hover {
       background-color: var(--color-green-700);
     }
@@ -5025,9 +4966,6 @@
   }
   .focus\:z-10:focus {
     z-index: 10;
-  }
-  .focus\:border-primary:focus {
-    border-color: var(--color-primary);
   }
   .focus\:bg-\(--menu-active-bg\):focus {
     background-color: var(--menu-active-bg);
@@ -8076,303 +8014,268 @@
 }
 </style>
 </head>
-<body class="bg-background text-foreground font-sans antialiased">
-<div class="max-w-5xl mx-auto px-6 py-6 flex flex-col gap-4">
-
-  <!-- пилюли навигации mihomo -->
-  <div class="flex justify-center">
-    <div class="inline-flex items-center gap-1 rounded-full border border-border bg-card p-1">
-      <button class="rounded-full px-3 h-7 text-sm text-muted-foreground hover:bg-muted/30">Селекторы</button>
-      <button class="rounded-full px-3 h-7 text-sm text-muted-foreground hover:bg-muted/30">Соединения</button>
-      <button class="rounded-full px-3 h-7 text-sm text-muted-foreground hover:bg-muted/30">DNS</button>
-      <button class="rounded-full px-3 h-7 text-sm text-muted-foreground hover:bg-muted/30">Конфиг</button>
-      <button class="rounded-full px-3 h-7 text-sm bg-primary/10 text-primary border border-primary/30 flex items-center gap-1.5">
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3.5v5.1c0 5.3-3.4 9.6-8 11.4-4.6-1.8-8-6.1-8-11.4V5.5L12 2z"/></svg>
-        RedShield
-      </button>
-      <button class="rounded-full px-3 h-7 text-sm text-muted-foreground hover:bg-muted/30">Статус</button>
-    </div>
+<body class="dark bg-background text-foreground font-sans antialiased">
+<div class="absolute inset-x-0 top-2.5 bottom-4 overflow-y-auto px-2.5 pb-4 md:inset-y-4 md:pr-2 md:pb-0 md:pl-4">
+  <div class="mb-3 flex items-center gap-2">
+    <span class="size-4 rounded-full bg-red-500"></span>
+    <span class="text-sm font-semibold">RedShield</span>
+    <span class="rounded-4xl bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">неофициальная реализация</span>
+    <span class="ml-auto text-[11px] text-muted-foreground">импорт per-country конфигов AWG из личного кабинета</span>
   </div>
 
-  <!-- шапка вкладки -->
-  <div class="flex items-center gap-2 flex-wrap">
-    <svg class="h-5 w-5 text-red-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3.5v5.1c0 5.3-3.4 9.6-8 11.4-4.6-1.8-8-6.1-8-11.4V5.5L12 2z"/></svg>
-    <h1 class="text-base font-semibold">RedShield</h1>
-    <span class="rounded-4xl bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">неофициальная реализация</span>
-    <span class="ml-auto text-xs text-muted-foreground">импорт per-country конфигов AWG из личного кабинета</span>
+  <!-- Дисклеймер: виден всегда (как в Amnezia Premium panel) -->
+  <div class="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
+    <svg class="mt-0.5 size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <p class="leading-relaxed"><span class="font-semibold">Неофициальная реализация.</span> Данный функционал не является продуктом RedShield VPN: мы не связаны с разработчиками RedShield VPN и не получаем от них поддержки. Вы используете его исключительно на свой страх и риск. Мы не несём ответственности за любые последствия использования, включая блокировку вашего аккаунта разработчиками RedShield VPN.</p>
   </div>
 
-  <!-- amber-дисклеймер -->
-  <div class="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2.5 text-[13px] leading-snug text-amber-300">
-    <svg class="h-4 w-4 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-    <span><b>Неофициальная реализация.</b> Данный функционал не является продуктом RedShield VPN: мы не связаны с разработчиками RedShield VPN и не получаем от них поддержки. Кабинетный API неофициальный и может меняться (включая ротацию доменов). Вы используете его исключительно на свой страх и риск; ответственность за последствия, вплоть до блокировки аккаунта, не несём.</span>
-  </div>
+  <div class="flex flex-col gap-3">
 
-  <!-- аккаунт -->
-  <section class="border border-border bg-card rounded-lg">
-    <div class="flex items-center gap-2 border-b border-border px-3 py-2">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Аккаунт</h2>
-      <div id="accActions" class="ml-auto hidden items-center gap-2">
-        <button class="h-8 px-3 rounded-md border border-input bg-transparent text-sm hover:bg-muted/30 flex items-center gap-1.5 active:translate-y-px" onclick="logout()">
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-          Выйти
-        </button>
+    <!-- Аккаунт -->
+    <section class="border-border bg-card rounded-lg border">
+      <div class="border-border flex flex-wrap items-center gap-2 border-b px-3 py-2">
+        <span class="text-xs font-semibold tracking-wider uppercase">Аккаунт</span>
+        <span id="headActions" class="ml-auto flex items-center gap-1.5"></span>
       </div>
-    </div>
-    <div class="p-3 flex flex-col gap-3">
-      <div id="accOut" class="flex items-center gap-3">
-        <p class="text-sm text-muted-foreground">Войдите в личный кабинет RedShield, чтобы увидеть страны и получать конфиги AWG.</p>
-        <button id="btnLoginOpen" class="ml-auto h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm flex items-center gap-1.5 hover:bg-primary/90 active:translate-y-px shrink-0" onclick="openModal()">
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <div id="acctBody" class="px-3 py-3 flex-wrap gap-2 flex">
+        <input id="domIn" placeholder="домен (обычно не нужен)" spellcheck="false" class="border-border bg-background text-foreground focus:ring-ring min-w-40 flex-1 rounded-md border px-2 py-1.5 font-mono text-xs outline-none focus:ring-1"/>
+        <input id="emIn" value="r.vrn@example.com" class="border-border bg-background text-foreground focus:ring-ring min-w-40 flex-1 rounded-md border px-2 py-1.5 text-xs outline-none focus:ring-1"/>
+        <input id="pwIn" type="password" value="hunter2" class="border-border bg-background text-foreground focus:ring-ring min-w-40 flex-1 rounded-md border px-2 py-1.5 text-xs outline-none focus:ring-1"/>
+        <button id="btnLogin" class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-4 text-sm font-medium active:translate-y-px">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
           Войти
         </button>
       </div>
-      <div id="accIn" class="hidden flex-col gap-3">
-        <div class="flex items-center gap-3 flex-wrap">
-          <div>
-            <div class="text-sm font-medium" id="whoami">Вы вошли как r.vrn@example.com</div>
-            <div class="text-xs text-muted-foreground">домен определён автоматически · токен активен до «Выйти»</div>
-          </div>
-          <div class="flex items-center gap-1.5 ml-auto">
-            <span class="rounded-md bg-muted px-2 py-1 text-xs font-mono" id="domainChip">my2.myrsv.info</span>
-            <button class="h-6 px-2 rounded-md border border-input text-xs hover:bg-muted/30 active:translate-y-px" onclick="openModal(true)">Изменить</button>
-          </div>
-        </div>
-        <div class="flex items-center gap-3 flex-wrap">
-          <span class="text-sm" id="slotText">Занято 2 из 10 слотов</span>
-          <div class="flex gap-1" id="slotSegs"></div>
-        </div>
-      </div>
-      <p class="text-xs text-muted-foreground">Email и пароль хранятся только на роутере; «Выйти» сбрасывает только токен. Лимит RedShield — 10 активных AWG-конфигов: XKeen создаёт конфиг, сразу забирает .conf и удаляет его в кабинете.</p>
-    </div>
-  </section>
+      <p id="loginErr" class="hidden text-red-400 px-3 pb-2 text-xs"></p>
+      <p class="border-border text-muted-foreground border-t px-3 py-2 text-[11px]">Email и пароль хранятся только на роутере и уходят напрямую в API RedShield; домен сервис выбирает сам (вкладка «Страны» при открытии берётся из кэша на устройстве — без запросов).</p>
+    </section>
 
-  <div class="grid gap-4 lg:grid-cols-2">
-    <!-- конфиг -->
-    <section class="border border-border bg-card rounded-lg flex flex-col">
-      <div class="flex items-center gap-2 border-b border-border px-3 py-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Полученный конфиг AWG</h2>
-        <span class="rounded-4xl bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">WIREGUARD / AMNEZIAWG</span>
-        <span class="rounded-4xl bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-medium">AWG 3.1</span>
-        <span class="ml-auto text-[11px] font-mono text-muted-foreground" id="cfgHost"></span>
+    <!-- Импорт (пока активной ноды нет) -->
+    <section id="secImport" class="bg-card rounded-lg border border-border hidden">
+      <div class="border-border flex items-center gap-2 border-b px-3 py-2">
+        <span class="text-xs font-semibold tracking-wider uppercase">Импорт</span>
+        <span class="text-muted-foreground text-[11px]">нода хранится в отдельном файле (proxy-provider)</span>
       </div>
-      <div id="cfgEmpty" class="flex-1 min-h-40 flex items-center justify-center text-sm text-muted-foreground">Ещё не получали конфиг — выберите страну справа</div>
-      <div id="cfgView" class="hidden flex-1 flex-col">
-        <pre id="cfgPre" class="bg-input-background m-3 p-3 rounded-md font-mono text-[13px] tracking-tight leading-relaxed overflow-auto max-h-80"></pre>
-        <div class="mt-auto flex items-center gap-2 border-t border-border bg-muted/10 px-3 py-2">
-          <span class="flex flex-1 items-center gap-1.5 text-[13px] text-green-400">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
-            Автоматически добавлено в профиль mihomo
-          </span>
-          <button class="h-8 px-3 rounded-md border border-input bg-transparent text-sm hover:bg-muted/30 flex items-center gap-1.5 active:translate-y-px" onclick="toast('Скопировано')">
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            Скопировать
+      <div class="px-3 pt-3">
+        <label class="flex items-center gap-2">
+          <span class="text-muted-foreground shrink-0 text-xs">Файл с нодой:</span>
+          <input value="/opt/etc/mihomo/profiles/redshield.yaml" spellcheck="false" class="border-border bg-background text-foreground focus:ring-ring min-w-0 flex-1 rounded-md border px-2 py-1.5 font-mono text-xs outline-none focus:ring-1"/>
+        </label>
+        <div class="mt-2 flex items-center gap-2">
+          <span class="text-muted-foreground text-xs">Порт:</span>
+          <button data-port="12968" class="border-border text-muted-foreground rounded-md border px-2 py-0.5 font-mono text-xs border-primary text-primary">12968 default</button>
+          <button data-port="13000" class="border-border text-muted-foreground rounded-md border px-2 py-0.5 font-mono text-xs">13000</button>
+        </div>
+      </div>
+      <div class="border-border mt-2 flex h-9 items-center border-b px-3">
+        <div class="flex w-full items-center justify-end gap-2">
+          <span id="impBusy" class="text-muted-foreground mr-auto hidden items-center gap-2 text-xs"><svg class="size-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg><span id="impBusyTxt">Запрашиваю конфиг — два запроса к API…</span></span>
+          <button id="btnImport" disabled class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium disabled:opacity-50">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            <span id="impTxt">Импортировать</span>
           </button>
-</div>
+        </div>
+      </div>
+      <div class="px-3 pt-2">
+        <div class="relative">
+          <svg class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-3.8-3.8"/></svg>
+          <input id="q1" placeholder="Поиск по странам…" class="border-border bg-background text-foreground focus:ring-ring h-8 w-full rounded-md border px-8 pr-3 pl-8 text-xs outline-none focus:ring-1"/>
+        </div>
+      </div>
+      <div id="listImport" class="mt-2 max-h-72 overflow-y-auto"></div>
     </section>
 
-    <!-- страны -->
-    <section class="border border-border bg-card rounded-lg flex flex-col">
-      <div class="flex items-center gap-2 border-b border-border px-3 py-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Страны (38)</h2>
-        <button id="btnRefresh" class="ml-auto h-6 px-2 rounded-[min(var(--radius-md),8px)] border border-input text-xs hover:bg-muted/30 active:translate-y-px flex items-center gap-1" onclick="refreshList()">
-          <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
-          Обновить список
-        </button>
+    <!-- Текущая страна -->
+    <section id="secCurrent" class="bg-card rounded-lg border border-border hidden">
+      <div class="border-border flex items-center gap-2 border-b px-3 py-2">
+        <span class="text-xs font-semibold tracking-wider uppercase">Текущая страна</span>
+        <span class="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">активна</span>
       </div>
-      <div class="flex items-center gap-2 px-3 pt-3">
-        <span class="text-xs text-muted-foreground">Порт:</span>
-        <button class="port h-6 px-2 rounded-md border border-primary bg-primary/10 text-primary text-xs font-mono" data-port="12968" onclick="pickPort(this)">12968 <span class="opacity-60">default</span></button>
-        <button class="port h-6 px-2 rounded-md border border-input text-xs font-mono hover:bg-muted/30" data-port="13000" onclick="pickPort(this)">13000</button>
-        <input id="q" class="ml-auto h-8 w-40 rounded-md border border-input bg-input-background px-2.5 text-sm placeholder:text-muted-foreground shadow-sm focus:outline-none focus:border-primary" placeholder="Поиск по странам…" oninput="renderCountries()">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
+        <span id="curFlag" class="text-3xl leading-none">🇱🇹</span>
+        <div class="min-w-0">
+          <p id="curName" class="text-foreground truncate text-sm font-medium">Литва</p>
+          <p class="text-muted-foreground truncate font-mono text-xs">/opt/etc/mihomo/profiles/redshield.yaml · слот занят</p>
+        </div>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <button id="btnRefresh" class="border-border text-foreground hover:bg-muted/30 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border bg-transparent px-2.5 text-xs font-medium disabled:opacity-50">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
+            <span id="refreshTxt">Обновить</span>
+          </button>
+          <button id="btnUnload" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13"/></svg>
+            Убрать
+          </button>
+        </div>
       </div>
-      <div id="countries" class="mt-2 overflow-auto max-h-96"></div>
+      <p class="border-border text-muted-foreground border-t px-3 py-2 text-[11px]">Адрес сервера в конфиге может меняться — «Обновить» перевыпускает конфиг активной страны (создаёт новый слот и освобождает старый). «Убрать» удаляет ноду из VPN и освобождает слот.</p>
     </section>
+
+    <!-- Файл | Страны — поровну (как в Amnezia Premium) -->
+    <div id="gridMain" class="hidden grid gap-3 lg:grid-cols-2 items-start">
+      <section class="border-border bg-card rounded-lg border">
+        <div class="border-border flex flex-wrap items-center gap-2 border-b px-3 py-2">
+          <span class="text-xs font-semibold tracking-wider uppercase">Файл конфигурации</span>
+          <span id="dirtyBadge" class="hidden rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-500">изменено</span>
+          <span class="ml-auto flex items-center gap-1.5">
+            <button id="btnReset" disabled class="text-muted-foreground hover:bg-muted/30 inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium disabled:opacity-50">Сбросить</button>
+            <button id="btnSave" disabled class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-6 items-center gap-1 rounded-md px-2.5 text-xs font-medium disabled:opacity-50">Сохранить</button>
+          </span>
+        </div>
+        <div class="p-2"><textarea id="cfgTa" spellcheck="false" class="text-foreground h-72 w-full resize-none bg-transparent font-mono text-xs leading-relaxed outline-none"></textarea></div>
+        <p class="border-border text-muted-foreground border-t px-3 py-2 text-[11px]">МТU, DNS и другие параметры можно править вручную. «Обновить» и «Переключить» перезапишут файл — ручные правки после них пропадут.</p>
+      </section>
+
+      <section class="border-border bg-card rounded-lg border">
+        <div class="border-border flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+          <span class="text-xs font-semibold tracking-wider uppercase">Страны (38)</span>
+          <button id="btnReload" class="text-muted-foreground hover:bg-muted/30 inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium disabled:opacity-50">
+            <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
+            Перезагрузить
+          </button>
+        </div>
+        <div id="topAction" class="border-border flex h-9 items-center border-b px-3"></div>
+        <div class="px-3 pt-2">
+          <div class="relative">
+            <svg class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-3.8-3.8"/></svg>
+            <input id="q2" placeholder="Поиск по странам…" class="border-border bg-background text-foreground focus:ring-ring h-8 w-full rounded-md border px-8 pr-3 pl-8 text-xs outline-none focus:ring-1"/>
+          </div>
+        </div>
+        <div id="listMain" class="mt-2 max-h-72 overflow-y-auto"></div>
+      </section>
+    </div>
+
+    <p class="text-muted-foreground px-1 text-[11px]">Слота RedShield немного (10 на аккаунт) — панель держит занятым только слот активной ноды и освобождает его при «Переключить»/«Убрать». Список запрашивается по кнопке, а не автоматически, чтобы не нагружать сервис.</p>
   </div>
 
-  <p class="text-[11px] text-muted-foreground">Демо: пароль «bad» → ошибка входа; любой другой → успех. «Получить конфиг» добавляет страну в профиль и держит её слот занятым; «в профиле ×» убирает страну и освобождает слот; активная (последняя) страна подсвечена.</p>
-</div>
-
-<!-- модалка -->
-<div id="modal" class="hidden fixed inset-0 z-50">
-  <div class="absolute inset-0 bg-[#020817]/80" onclick="closeModal()"></div>
-  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md rounded-xl bg-card ring-1 ring-foreground/10 p-5">
-    <div class="flex items-center gap-2">
-      <svg class="h-4 w-4 text-red-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3.5v5.1c0 5.3-3.4 9.6-8 11.4-4.6-1.8-8-6.1-8-11.4V5.5L12 2z"/></svg>
-      <h3 class="text-sm font-semibold">Импорт RedShield VPN</h3>
-      <button class="ml-auto text-muted-foreground hover:text-foreground" onclick="closeModal()"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <div id="domDlg" class="fixed inset-0 z-50 hidden bg-black/70 place-items-center">
+    <div class="border-border bg-card rounded-lg border shadow-2xl w-[440px] p-4">
+      <p class="text-foreground font-semibold">Домен RedShield</p>
+      <p class="text-muted-foreground mt-1 text-xs leading-relaxed">Обычно не нужен: сервис сам отдаёт актуальный домен. Укажи вручную, если автоопределение недоступно из твоей сети.</p>
+      <input id="domDlgIn" spellcheck="false" class="border-border bg-background text-foreground mt-3 h-9 w-full rounded-md border px-2 font-mono text-xs outline-none focus:ring-1 focus:ring-ring" placeholder="my2.myrsv.info"/>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="border-border text-foreground hover:bg-muted/30 inline-flex h-9 items-center rounded-md border bg-transparent px-3 text-sm font-medium" onclick="domDlg(false)">Отмена</button>
+        <button class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium" onclick="domDlg(false,true)">Сохранить</button>
+      </div>
     </div>
-    <p class="mt-1 text-[13px] text-muted-foreground">Войдите в личный кабинет RedShield — XKeen получит список стран и конфиги AWG. Капча ALTCHA решается автоматически.</p>
-    <div id="mErr" class="hidden mt-3 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">Неверный логин или пароль</div>
-    <div class="mt-3 flex flex-col gap-3">
-      <label class="flex flex-col gap-1 text-xs text-muted-foreground">Домен (опционально)
-        <input id="fDomain" class="h-9 rounded-md border border-input bg-input-background px-3 text-sm font-normal placeholder:text-muted-foreground shadow-sm focus:outline-none focus:border-primary" placeholder="my2.myrsv.info · пусто — определить автоматически">
-      </label>
-      <div class="text-[11px] text-muted-foreground -mt-2">Домены RedShield ротируются — при пустом поле XKeen сам найдёт живой кабинет и возьмёт канонический.</div>
-      <label class="flex flex-col gap-1 text-xs text-muted-foreground">Email
-        <input id="fEmail" value="r.vrn@example.com" class="h-9 rounded-md border border-input bg-input-background px-3 text-sm font-normal shadow-sm focus:outline-none focus:border-primary">
-      </label>
-      <label class="flex flex-col gap-1 text-xs text-muted-foreground">Пароль
-        <input id="fPass" type="password" placeholder="пароль от личного кабинета" class="h-9 rounded-md border border-input bg-input-background px-3 text-sm font-normal placeholder:text-muted-foreground shadow-sm focus:outline-none focus:border-primary">
-      </label>
-      <label class="flex items-center gap-2 text-[13px] text-foreground"><input type="checkbox" checked class="size-4 accent-[oklch(0.488_0.243_264.376)]"> Запомнить email и пароль на устройстве</label>
-    </div>
-    <div id="mProg" class="hidden mt-3 flex items-center gap-2 text-[13px] text-muted-foreground">
-      <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path fill="currentColor" class="opacity-75" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"/></svg>
-      Ищем живой домен… решаем ALTCHA…
-    </div>
-    <div class="mt-4 flex justify-end gap-2">
-      <button class="h-9 px-3 rounded-md border border-input bg-transparent text-sm hover:bg-muted/30 active:translate-y-px" onclick="closeModal()">Отмена</button>
-      <button id="btnDoLogin" class="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm flex items-center gap-1.5 hover:bg-primary/90 active:translate-y-px disabled:opacity-50" onclick="doLogin()">
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        Войти
-      </button>
-    </div>
-    <p class="mt-3 text-[11px] text-muted-foreground">Email и пароль хранятся только на роутере; токен входа — до «Выйти» на вкладке RedShield.</p>
   </div>
-</div>
 
-<div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm shadow-lg"></div>
+  <div id="toastBox" class="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex flex-col items-center gap-2"></div>
+</div>
 
 <script>
-const COUNTRIES = [
-  {code:'lt',flag:'🇱🇹',name:'Литва',host:'lt.lopata.today'},
-  {code:'lv',flag:'🇱🇻',name:'Латвия',host:'lv.lopata.today'},
-  {code:'de',flag:'🇩🇪',name:'Германия',host:'de.lopata.today'},
-  {code:'fi',flag:'🇫🇮',name:'Финляндия',host:'fi.lopata.today'},
-  {code:'pl',flag:'🇵🇱',name:'Польша',host:'pl.lopata.today'},
-  {code:'nl',flag:'🇳🇱',name:'Нидерланды',host:'nl.lopata.today'},
-  {code:'ch',flag:'🇨🇭',name:'Швейцария',host:'ch.lopata.today'},
-  {code:'se',flag:'🇸🇪',name:'Швеция',host:'se.lopata.today'},
-  {code:'tr',flag:'🇹🇷',name:'Турция',host:'tr.lopata.today'},
-  {code:'gb',flag:'🇬🇧',name:'Великобритания',host:'gb.lopata.today'},
-  {code:'us',flag:'🇺🇸',name:'США',host:'us.lopata.today'},
-  {code:'ar',flag:'🇦🇷',name:'Аргентина',host:'ar.lopata.today'},
-];
-const CONF = (c, port) => `[Interface]
-PrivateKey = ifFkQ2xN9vR4tL8wY1cB5mZ6pS6dG3hJ7aE9uI2oK4Q=
-Address  = 10.77.77.42/32
-DNS      = 77.88.8.8, 77.88.8.1
-MTU      = 1420
-Jc = 12
-Jmin = 96
-Jmax = 1280
-S1 = tV4bN8mQ1wE5rT9yU2i06pA0sD3fG7hJ1kL5zX8cV2bN6m=
-S2 = qW7eR3tY6uI8oP9aS5dF2gH4jK1Z1xC7vB3nM6wQ9rE2t=
-S3 = aS9dF2gH5jK8lZ0xC3vB6mN8pQ1wE4rT7yU0iI3oP6aS9dF2gH=
-S4 = zX8cV1bN4mQ7wE0rT5yU2iO6pA3sD6fG9hJ5kL2xZ8cV1bN=
-H1 = mQ4wE7rT0yU5iO2pA8sD3fG6hJ9kL1zX4cV7bN0mQ5wE8rT=
-H2 = kL9zX2cV5bN8mQ1wE4rT7yU0iO3pA6sD9fG2hJ5kL8xZ1cV=
+const COUNTRIES=[["LT","Литва"],["LV","Латвия"],["DE","Германия"],["FI","Финляндия"],["PL","Польша"],["NL","Нидерланды"],["CH","Швейцария"],["SE","Швеция"],["TR","Турция"],["JP","Япония"],["HK","Гонконг"],["US","США"]].map(([code,name])=>({code,name}));
+function flag(code){const r=[...code.toUpperCase()].map(c=>127397+c.codePointAt(0));return String.fromCodePoint(...r)}
+const CONF=(n,port)=>`#!XKEEN REDSHIELD v1 domain=my2.myrsv.info email=r.vrn@example.com country=${n} port=${port} slot=8f2d…\n# redshield-awg: lt.superbhost.xyz (LT)\nproxies:\n  - name: "🇱🇹 LT | RShield AWG"\n    type: wireguard\n    server: lt.superbhost.xyz\n    port: ${port}\n    private-key: <MASKED>\n    public-key: 8JC6G05…=\n    ip: 10.96.57.124\n    junkpacket: awg\n    jc: 6\n    jmin: 26\n    jmax: 52\n    s1: 20\n    s2: 20\n    h1: 1\n    h2: 2\n    h3: 3\n    h4: 4\n`;
+const state={logged:false,active:null,port:12968,activePort:null,sel:'',switchSel:'',busy:false,slots:2,file:'',saved:'',coolUntil:0};
 
-[Peer]
-PublicKey = psFHE3U3KkznsZj+6xoXlej6We/s96jE3sqKCJXPjBk=
-AllowedIPs = 0.0.0.0/0, ::/0
-Endpoint = ${c.host}:${port}`;
+const $=(id)=>document.getElementById(id);
+function toast(msg){const box=$('toastBox');const el=document.createElement('div');el.className='pointer-events-auto rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-lg animate-in';el.textContent=msg;box.appendChild(el);setTimeout(()=>{el.style.transition='opacity .25s';el.style.opacity='0'},2200);setTimeout(()=>el.remove(),2500)}
+function cooldownGuard(action){const left=state.coolUntil-Date.now();if(left>0){toast(`${action} будет доступен через ${Math.ceil(left/1000)} с. Мы обращаемся к API RedShield редко, чтобы не нагружать сервис.`);return false}return true}
 
-const state = {logged:false, busy:false, cooling:0, busyCode:null, slots:2, used:{}, last:null};
-const $ = (id) => document.getElementById(id);
-const SPIN = '<svg class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path fill="currentColor" class="opacity-75" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"/></svg>';
-
-function renderSlots() {
-  $('slotText').textContent = `Занято ${state.slots} из 10 слотов`;
-  $('slotSegs').innerHTML = Array.from({length:10},(_,i)=>
-    `<div class="h-1.5 w-5 rounded-full ${i<state.slots?'bg-primary':'bg-muted'}"></div>`).join('');
+function countryRow(c,mode){ // mode: import | main
+  const isCur=mode==='main'&&state.active===c.code;
+  const sel=mode==='import'?state.sel===c.code:state.switchSel===c.code;
+  return `<label class="border-border hover:bg-muted/30 flex cursor-pointer items-center gap-3 border-b px-3 py-1.5" onclick="pick('${c.code}','${mode}')">
+    <span class="flex size-4 shrink-0 items-center justify-center rounded-full ${sel?'border-[1.5px] border-primary':'border border-input'}">${sel?'<span class="size-2 rounded-full bg-primary"></span>':''}</span>
+    <span class="text-lg leading-none">${flag(c.code)}</span>
+    <span class="flex-1 truncate text-sm ${isCur?'text-foreground font-semibold':''}">${c.name}</span>
+    ${isCur?'<span class="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">текущая</span>':''}
+  </label>`}
+function renderLists(){
+  const f1=(q)=>COUNTRIES.filter(c=>!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q));
+  $('listImport').innerHTML=f1($('q1').value.trim().toLowerCase()).map(c=>countryRow(c,'import')).join('')||'<p class="text-muted-foreground px-3 py-6 text-center text-xs">Ничего не найдено</p>';
+  $('listMain').innerHTML=f1($('q2').value.trim().toLowerCase()).map(c=>countryRow(c,'main')).join('');
+  $('impTxt').textContent=state.sel?`Импортировать (${flag(state.sel)})`:'Импортировать';
+  $('btnImport').disabled=!state.sel||state.busy;
 }
-function renderCountries() {
-  const q = $('q').value.trim().toLowerCase();
-  const port = document.querySelector('.port.border-primary').dataset.port;
-  $('countries').innerHTML = COUNTRIES.filter(c=>!q||c.name.toLowerCase().includes(q)||c.host.includes(q))
-    .map(c=>{
-      let btn;
-      if (state.busy && state.busyCode===c.code)
-        btn = `<button class="h-8 px-3 rounded-md bg-primary/70 text-primary-foreground text-xs flex items-center gap-1.5" disabled>${SPIN} Забираю…</button>`;
-      else if (state.busy)
-        btn = `<button class="h-8 px-3 rounded-md border border-input bg-transparent text-xs text-muted-foreground" disabled>Получить конфиг</button>`;
-      else
-        btn = `<button class="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs flex items-center gap-1.5 hover:bg-primary/90 active:translate-y-px" onclick="getConf('${c.code}')">
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
-          Получить конфиг</button>`;
-      const cd = (state.busy && state.busyCode===c.code)
-        ? `<div class="absolute inset-0 rounded-md bg-background/70 flex items-center justify-center text-xs text-muted-foreground">Подождите ${(state.cooling/1000).toFixed(1)} с</div>` : '';
-      return `<div class="relative border-b border-border px-3 py-1.5 flex items-center gap-3 hover:bg-muted/30 ${state.last===c.code?'bg-primary/[0.07] shadow-[inset_2px_0_0_var(--color-primary)]':''}">
-        <span class="text-lg leading-none">${c.flag}</span>
-        <span class="text-sm">${c.name}</span>
-        <span class="ml-auto text-xs font-mono text-muted-foreground">${c.host}:${port}</span>
-        ${state.used[c.code]?`<button onclick="dropConf('${c.code}')" title="Убрать из профиля mihomo и освободить слот RedShield" class="rounded-4xl bg-green-500/[0.15] text-green-400 px-2 py-0.5 text-[10px] hover:bg-green-500/25">в профиле ×</button>`:''}
-        ${btn}${cd}</div>`;
-    }).join('');
+function portChips(){return `<span class="text-muted-foreground shrink-0 text-xs">Порт:</span>`+[[12968,'12968'],[13000,'13000']].map(([v,l])=>`<button data-port="${v}" class="rounded-md border px-2 py-0.5 font-mono text-xs ${state.port===v?'border-primary text-primary':'border-border text-muted-foreground'}">${l}</button>`).join('')}
+function renderTop(){
+  if(state.busy==='switch'||state.busy==='import')return;   // спиннер-оверлей не затираем
+  const meta=COUNTRIES.find(c=>c.code===state.switchSel);
+  const cur=COUNTRIES.find(c=>c.code===state.active);
+  let right;
+  if(meta&&state.switchSel!==state.active){
+    right=`<button onclick="switchTo()" class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium disabled:opacity-50">→ Переключить на ${meta.name}</button><button onclick="cancelSwitch()" class="text-muted-foreground hover:bg-muted/30 inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium">✕ Отменить</button>`;
+  } else if(state.active&&state.port!==state.activePort){
+    right=`<button onclick="switchTo()" class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium disabled:opacity-50">↻ Применить порт ${state.port} к ${cur.name}</button>`;
+  } else {
+    right=`<span class="text-muted-foreground text-[11px]">${state.active?'Выбери другую страну, чтобы переключить':'Выбери страну и порт, затем «Импортировать»'}</span>`;
+  }
+  $('topAction').innerHTML=`<div class="flex w-full items-center gap-2">${portChips()}<div class="ml-auto flex items-center gap-2">${right}</div></div>`;
 }
-function getConf(code) {
-  if (state.busy) return;
-  const c = COUNTRIES.find(x=>x.code===code);
-  const port = document.querySelector('.port.border-primary').dataset.port;
-  state.busy = true; state.busyCode = code; state.cooling = 1200;
-  renderCountries();                            // POST /awg3/ + dl/2 — «Забираю…»
+function render(){
+  $('acctBody').classList.toggle('hidden',state.logged);
+  $('acctBody').classList.toggle('flex',!state.logged);
+  $('headActions').innerHTML=state.logged?`<span class="rounded-md border border-input px-2 py-0.5 font-mono text-xs">my2.myrsv.info</span><button class="text-muted-foreground hover:bg-muted/30 inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium" onclick="domDlg(true)">Изменить</button><button class="text-muted-foreground hover:bg-muted/30 inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium">↩ Выйти</button>`:'';
+  if(state.logged){
+    let box=document.getElementById('acctOn');
+    if(!box){box=document.createElement('div');box.id='acctOn';box.className='w-full';$('acctBody').after(box)}
+    box.innerHTML=`<div class="flex items-center gap-3"><div class="min-w-0"><p class="text-foreground truncate text-sm font-medium">Вы вошли как r.vrn@example.com</p><p class="text-muted-foreground truncate text-[11px]">домен определён автоматически · токен активен до «Выйти»</p></div><span class="ml-auto text-xs text-muted-foreground">Занято ${state.slots} из 10 слотов</span></div>
+    <div class="mt-2 flex gap-1">${Array.from({length:10},(_,i)=>`<span class="h-1.5 w-6 rounded-full ${i<state.slots?'bg-primary':'bg-muted'}"></span>`).join('')}</div>`;
+  } else {const o=document.getElementById('acctOn');if(o)o.remove();}
+  $('secImport').classList.toggle('hidden',!(state.logged&&!state.active));
+  $('secCurrent').classList.toggle('hidden',!state.active);
+  $('gridMain').classList.toggle('hidden',!state.active);
+  if(state.active){const m=COUNTRIES.find(c=>c.code===state.active);$('curFlag').textContent=flag(m.code);$('curName').textContent=m.name}
+  renderLists();renderTop();
+}
+function pick(code,mode){
+  if(state.busy)return;
+  if(mode==='import')state.sel=state.sel===code?'':code;
+  else state.switchSel=(state.switchSel===code||state.active===code)?'':code;
+  renderLists();
+}
+function login(){
+  if($('pwIn').value==='bad'){$('loginErr').classList.remove('hidden');$('loginErr').textContent='Не удалось войти — неверный email или пароль.';return}
+  $('loginErr').classList.add('hidden');state.logged=true;render();
+  toast('Вошли. Список стран взят из кэша на устройстве — без обращения к API.');
+}
+function importNode(){
+  if(!state.sel||!cooldownGuard('Импорт')||state.busy)return;
+  state.busy=true;state.coolUntil=Date.now()+4500;
+  $('impBusy').classList.remove('hidden');$('impBusy').classList.add('flex');
+  $('impBusyTxt').textContent=`Запрашиваю конфиг «${COUNTRIES.find(c=>c.code===state.sel).name}» — два запроса к API…`;
   setTimeout(()=>{
-    $('cfgHost').textContent = `${c.host}:${port}`;
-    $('cfgPre').textContent = CONF(c, port);
-    $('cfgEmpty').classList.add('hidden');
-    $('cfgView').classList.remove('hidden'); $('cfgView').classList.add('flex');
-    if (!state.used[code]) { state.used[code] = true; state.slots += 1; }  // слот держим: конфиг живёт, пока занят слот
-    state.last = code;                           // активная (последняя полученная) — подсветка строки
-    renderSlots(); renderCountries();
-    toast(`${c.name} — автоматически добавлено в профиль mihomo`);
-  }, 550);
-  const t0 = Date.now();
-  const iv = setInterval(()=>{
-    state.cooling = Math.max(0, 1200-(Date.now()-t0));
-    if (Date.now()-t0 > 600) renderCountries();
-    if (state.cooling<=0){clearInterval(iv); state.busy=false; state.busyCode=null; renderCountries();}
-  }, 100);
+    const m=COUNTRIES.find(c=>c.code===state.sel);
+    state.active=m.code;state.activePort=state.port;state.file=CONF(m.name,state.port);state.saved=state.file;$('cfgTa').value=state.file;
+    state.slots+=1;state.sel='';state.busy=false;
+    $('impBusy').classList.add('hidden');$('impBusy').classList.remove('flex');
+    dirty();render();toast(`${m.name} — нода в профиле mihomo, конфиг перезаписан, mihomo перезагрузился.`);
+  },650);
 }
-function dropConf(code) {
-  if (state.busy) return;
-  const c = COUNTRIES.find(x=>x.code===code);
-  delete state.used[code]; state.slots -= 1;      // DELETE /awg3/{id}: outbound из профиля + слот свободен
-  if (state.last===code) state.last=null;
-  renderSlots(); renderCountries();
-  toast(`${c.name} — убрана из профиля, слот освобождён`);
-}
-function openModal(editDomain) {
-  $('mErr').classList.add('hidden'); $('mProg').classList.add('hidden');
-  $('btnDoLogin').disabled = false;
-  $('modal').classList.remove('hidden');
-  if (editDomain) $('fDomain').value = $('domainChip').textContent;
-}
-function closeModal(){ $('modal').classList.add('hidden'); }
-function doLogin() {
-  const pass = $('fPass').value;
-  if (!pass) return;
-  $('mErr').classList.add('hidden'); $('btnDoLogin').disabled = true; $('mProg').classList.remove('hidden'); $('mProg').classList.add('flex');
+function switchTo(){
+  if(!cooldownGuard('Переключение')||state.busy)return;
+  const target=state.switchSel||state.active;
+  const m=COUNTRIES.find(c=>c.code===target);
+  const portOnly=!state.switchSel;state.busy='switch';state.coolUntil=Date.now()+4500;
+  $('topAction').innerHTML=`<span class="text-muted-foreground flex items-center gap-2 text-xs"><svg class="size-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>${state.switchSel?`Переключаю… создаю слот ${m.name}, освобождаю ${state.active}`:`Перевыпускаю ${m.name} на порту ${state.port}, слот старый освобождается`}</span>`;
   setTimeout(()=>{
-    if (pass==='bad') { $('mProg').classList.add('hidden'); $('mProg').classList.remove('flex'); $('btnDoLogin').disabled=false; $('mErr').classList.remove('hidden'); return; }
-    state.logged = true;
-    const d = $('fDomain').value.trim(); if (d) $('domainChip').textContent = d;
-    $('accOut').classList.add('hidden');
-    $('accIn').classList.remove('hidden'); $('accIn').classList.add('flex');
-    $('accActions').classList.remove('hidden'); $('accActions').classList.add('flex');
-    closeModal(); renderSlots(); renderCountries();
-  }, 900);
+    state.active=m.code;state.activePort=state.port;state.switchSel='';state.file=CONF(m.name,state.port);state.saved=state.file;$('cfgTa').value=state.file;
+    state.busy=false;dirty();render();
+    toast(portOnly?`${m.name}: порт ${state.activePort} применён (слот перевыпущен), mihomo перезагрузился.`:`Переключено на ${flag(m.code)} ${m.name}. mihomo перезагрузился, слот прежней страны освобождён.`);
+  },800);
 }
-function logout() {
-  state.logged=false; state.used={}; $('cfgView').classList.add('hidden'); $('cfgView').classList.remove('flex');
-  $('cfgHost').textContent=''; $('cfgEmpty').classList.remove('hidden');
-  $('accIn').classList.add('hidden'); $('accIn').classList.remove('flex');
-  $('accActions').classList.add('hidden'); $('accActions').classList.remove('flex');
-  $('accOut').classList.remove('hidden'); renderCountries();
+function cancelSwitch(){state.switchSel='';renderLists();renderTop()}
+function refreshCur(){
+  if(!cooldownGuard('Обновление')||state.busy)return;
+  state.busy=true;state.coolUntil=Date.now()+4500;$('refreshTxt').textContent='Обновляю…';
+  setTimeout(()=>{const m=COUNTRIES.find(c=>c.code===state.active);state.file=CONF(m.name,state.port);state.saved=state.file;$('cfgTa').value=state.file;state.busy=false;$('refreshTxt').textContent='Обновить';dirty();toast('Конфиг обновлён (адрес мог измениться), mihomo перезагрузился; слот перевыпущен.');},700);
 }
-function refreshList(){ toast('Список стран обновлён (1 запрос)'); }
-function pickPort(el) {
-  document.querySelectorAll('.port').forEach(p=>{p.className='port h-6 px-2 rounded-md border border-input text-xs font-mono hover:bg-muted/30';});
-  el.className='port h-6 px-2 rounded-md border border-primary bg-primary/10 text-primary text-xs font-mono';
-  renderCountries();
+function unload(){
+  if(state.busy)return;state.busy=true;
+  setTimeout(()=>{const m=COUNTRIES.find(c=>c.code===state.active);state.active=null;state.slots-=1;state.file='';state.saved='';$('cfgTa').value='';state.busy=false;render();toast(`${m.name} — нода убрана из VPN, слот RedShield освобождён.`);},450);
 }
-let toastT;
-function toast(msg){
-  const t=$('toast'); t.textContent=msg; t.classList.remove('hidden');
-  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add('hidden'),1800);
-}
-renderSlots(); renderCountries();
+function dirty(){const d=$('cfgTa').value!==state.saved;$('dirtyBadge').classList.toggle('hidden',!d);$('btnSave').disabled=!d;$('btnReset').disabled=!d}
+function domDlg(open,save){$('domDlg').classList.toggle('hidden',!open);$('domDlg').classList.toggle('grid',open);if(save)toast('Домен сохранён: следующий запрос уйдёт на него (проверка соединения — 1 запрос).')}
+document.addEventListener('input',(e)=>{if(e.target.id==='cfgTa')dirty()});
+document.addEventListener('click',(e)=>{const b=e.target.closest('button');if(b&&b.dataset.port){state.port=+b.dataset.port;renderTop();document.querySelectorAll('button[data-port]').forEach(x=>{x.classList.toggle('border-primary',x.dataset.port===b.dataset.port);x.classList.toggle('text-primary',x.dataset.port===b.dataset.port)})}});
+$('btnLogin').onclick=login;$('btnImport').onclick=importNode;$('btnRefresh').onclick=refreshCur;$('btnUnload').onclick=unload;
+$('btnReload').onclick=()=>{if(cooldownGuard('Перезагрузка списка'))toast('Страны обновлены — 1 запрос к API RedShield. Слоты пересчитаны: '+state.slots+'/10.');};
+$('btnSave').onclick=()=>{state.saved=$('cfgTa').value;dirty();toast('Файл сохранён. Примените конфигурацию, чтобы изменения вступили в силу.');};
+$('btnReset').onclick=()=>{$('cfgTa').value=state.saved;dirty();};
+$('q1').oninput=renderLists;$('q2').oninput=renderLists;
+render();
 </script>
 </body>
 </html>
