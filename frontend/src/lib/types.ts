@@ -48,6 +48,7 @@ export interface AppSettings {
   authEnabled: boolean
   multiRouter: boolean
   amneziaPremium: boolean
+  redshield: boolean
   hiddenConfigFiles: string[]
   configHistoryMaxSnapshots: number
   emojiFont: EmojiFont

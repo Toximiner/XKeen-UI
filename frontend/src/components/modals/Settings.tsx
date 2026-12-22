@@ -34,6 +34,7 @@ import {
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { apiCall } from '../../lib/api'
 import { amneziaFootprint, providerNameFromPath, type AmneziaFootprint } from '../../lib/amneziaPremium'
+import { redshieldFootprint, type RedShieldFootprint } from '../../lib/redshield'
 import { saveStatusBarStyle, type StatusBarStyle } from '../../lib/status-bar-style'
 import { applyEmojiFont } from '../../lib/theme'
 import { saveProxyLabelStyle, type ProxyLabelStyle } from '../../lib/proxy-label-style'
@@ -160,6 +161,13 @@ const pluginSettings: ToggleSetting[] = [
     path: 'plugins.amnezia_premium',
     title: 'Amnezia Premium',
     description: 'Вкладка с подпиской Amnezia Premium: импорт, переключение стран, обновление конфига',
+  },
+  {
+    id: 'redshield',
+    key: 'redshield',
+    path: 'plugins.redshield',
+    title: 'RedShield VPN',
+    description: 'Вкладка с личным кабинетом RedShield: импорт AWG-конфигов по странам, переключение, слоты',
   },
 ]
 
@@ -866,7 +874,13 @@ function AuthSettingsField({
   )
 }
 
-export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: (providerName?: string) => Promise<boolean> }) {
+export function SettingsModal({
+  onStripAmneziaBlocks,
+  onStripRedShieldBlocks,
+}: {
+  onStripAmneziaBlocks: (providerName?: string) => Promise<boolean>
+  onStripRedShieldBlocks: (providerName?: string) => Promise<boolean>
+}) {
   const liquidGlass = useMobileNavStyle((s) => s.liquidGlass)
   const setLiquidGlass = useMobileNavStyle((s) => s.setLiquidGlass)
   const collapseMobileNav = useMobileNavStyle((s) => s.collapseMobileNav)
@@ -876,7 +890,10 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
   const { state, dispatch, showToast } = useAppContext({ includeConfigs: true, includeSettings: true })
   const { modals } = useModalContext()
   const { settings } = state
-  const [amneziaOffDialog, setAmneziaOffDialog] = useState<AmneziaFootprint | null>(null)
+  const [pluginOffDialog, setPluginOffDialog] = useState<{
+    kind: 'amnezia' | 'redshield'
+    footprint: AmneziaFootprint | RedShieldFootprint
+  } | null>(null)
 
   const close = useCallback(() => dispatch({ type: 'SHOW_MODAL', modal: 'showSettingsModal', show: false }), [dispatch])
 
@@ -903,13 +920,15 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
 
   const toggleSetting = useCallback(
     async (item: ToggleSetting, value: boolean) => {
-      // Выключение плагина Amnezia Premium при импортированной подписке:
-      // предупреждение + удаление всех следов (блоки в config.yaml, файл провайдера).
-      if (item.path === 'plugins.amnezia_premium' && value === false) {
+      // Выключение плагина импорта (Amnezia Premium / RedShield) при уже
+      // импортированных нодах: предупреждение + удаление всех следов
+      // (блоки в config.yaml, файл провайдера).
+      if ((item.path === 'plugins.amnezia_premium' || item.path === 'plugins.redshield') && value === false) {
         const cfg = state.configs.find((c) => c.file.endsWith('/config.yaml') || c.file === 'config.yaml')
-        const footprint = cfg ? amneziaFootprint(cfg.content) : null
+        const isRs = item.path === 'plugins.redshield'
+        const footprint = cfg ? (isRs ? redshieldFootprint(cfg.content) : amneziaFootprint(cfg.content)) : null
         if (footprint?.present) {
-          setAmneziaOffDialog(footprint)
+          setPluginOffDialog({ kind: isRs ? 'redshield' : 'amnezia', footprint })
           return
         }
       }
@@ -922,40 +941,43 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
   /** Подтверждение выключения: следы из config.yaml (с сохранением на устройство),
    *  затем файл ноды — и только после этого тумблер. Если конфиг не сохранился,
    *  плагин остаётся включённым: повтор выключения повторит очистку. */
-  const confirmAmneziaOff = useCallback(async () => {
-    const footprint = amneziaOffDialog
-    setAmneziaOffDialog(null)
+  const confirmPluginOff = useCallback(async () => {
+    const dialog = pluginOffDialog
+    setPluginOffDialog(null)
+    if (!dialog) return
+    const { kind, footprint } = dialog
+    const isRs = kind === 'redshield'
+    const pluginName = isRs ? 'RedShield VPN' : 'Amnezia Premium'
 
-    if (footprint) {
-      // Блоки маркеров удаляем в App (там же, где активный редактор), чтобы
-      // синхронизировать и стор, и смонтированный редактор одновременно.
-      // Имя провайдера — чтобы вместе с блоками ушла и ручная строка в `use:`.
-      // onStripAmneziaBlocks сохраняет config.yaml на устройство (mihomo
-      // перезагружается без провайдера) — только после этого файл ноды безопасен.
-      const stripped = await onStripAmneziaBlocks(footprint.providerPath ? providerNameFromPath(footprint.providerPath) : undefined)
-      if (!stripped) {
-        showToast('Плагин не отключён: config.yaml не сохранён. Проверьте конфиг во вкладке «Конфигурация» и повторите.', 'error')
-        return
-      }
-      // Файл ноды без маркерных строк — опознаём по пути из провайдер-блока (его
-      // сгенерировали мы), поэтому маркер внутри файла проверять не нужно.
-      if (footprint.providerPath) {
-        const res = await fetch('/api/configs', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ file: footprint.providerPath }),
-        }).catch(() => null)
-        // Бэкенд всегда отвечает HTTP 200: статус — в success/error тела, не в status-коде.
-        const delData = (await res?.json().catch(() => null)) as { error?: string } | null
-        if (res && !delData?.error) dispatch({ type: 'REMOVE_CONFIG', file: footprint.providerPath })
-        else showToast(`Файл провайдера не удалён: ${delData?.error ?? 'неизвестная ошибка'} — уберите вручную`, 'error')
-      }
-      showToast('Плагин Amnezia Premium отключён: следы импорта удалены из config.yaml и файла ноды.', 'success')
+    // Блоки маркеров удаляем в App (там же, где активный редактор), чтобы
+    // синхронизировать и стор, и смонтированный редактор одновременно.
+    // Имя провайдера — чтобы вместе с блоками ушла и ручная строка в `use:`.
+    // onStrip* сохраняет config.yaml на устройство (mihomo перезагружается без
+    // провайдера) — только после этого файл ноды безопасен.
+    const strip = isRs ? onStripRedShieldBlocks : onStripAmneziaBlocks
+    const stripped = await strip(footprint.providerPath ? providerNameFromPath(footprint.providerPath) : undefined)
+    if (!stripped) {
+      showToast('Плагин не отключён: config.yaml не сохранён. Проверьте конфиг во вкладке «Конфигурация» и повторите.', 'error')
+      return
     }
+    // Файл ноды без маркерных строк — опознаём по пути из провайдер-блока (его
+    // сгенерировали мы), поэтому маркер внутри файла проверять не нужно.
+    if (footprint.providerPath) {
+      const res = await fetch('/api/configs', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: footprint.providerPath }),
+      }).catch(() => null)
+      // Бэкенд всегда отвечает HTTP 200: статус — в success/error тела, не в status-коде.
+      const delData = (await res?.json().catch(() => null)) as { error?: string } | null
+      if (res && !delData?.error) dispatch({ type: 'REMOVE_CONFIG', file: footprint.providerPath })
+      else showToast(`Файл провайдера не удалён: ${delData?.error ?? 'неизвестная ошибка'} — уберите вручную`, 'error')
+    }
+    showToast(`Плагин ${pluginName} отключён: следы импорта удалены из config.yaml и файла ноды.`, 'success')
 
-    const ok = await saveSetting('plugins.amnezia_premium', false)
-    if (ok) dispatch({ type: 'SET_SETTINGS', settings: { amneziaPremium: false } })
-  }, [amneziaOffDialog, dispatch, onStripAmneziaBlocks, saveSetting, showToast])
+    const ok = await saveSetting(isRs ? 'plugins.redshield' : 'plugins.amnezia_premium', false)
+    if (ok) dispatch({ type: 'SET_SETTINGS', settings: { [isRs ? 'redshield' : 'amneziaPremium']: false } as Partial<AppSettings> })
+  }, [pluginOffDialog, dispatch, onStripAmneziaBlocks, onStripRedShieldBlocks, saveSetting, showToast])
 
   const setCheckInterval = useCallback(
     async (item: IntervalSetting, value: number) => {
@@ -1548,22 +1570,24 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
           </Tabs>
         </DialogContent>
       </Dialog>
-      <AlertDialog open={!!amneziaOffDialog} onOpenChange={(o) => !o && setAmneziaOffDialog(null)}>
+      <AlertDialog open={!!pluginOffDialog} onOpenChange={(o) => !o && setPluginOffDialog(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отключить плагин Amnezia Premium?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Отключить плагин {pluginOffDialog?.kind === 'redshield' ? 'RedShield VPN' : 'Amnezia Premium'}?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {(() => {
                 const items: string[] = []
-                if (amneziaOffDialog?.nodeCount) items.push(`ноды (${amneziaOffDialog.nodeCount} шт.)`)
-                if (amneziaOffDialog?.groupCount) items.push('селектор-группу')
+                if (pluginOffDialog?.footprint.nodeCount) items.push(`ноды (${pluginOffDialog.footprint.nodeCount} шт.)`)
+                if (pluginOffDialog?.footprint.groupCount) items.push('селектор-группу')
                 return (
                   <>
-                    В config.yaml найден импорт Amnezia Premium. При отключении плагина будут удалены блоки с маркерами:{' '}
-                    {items.join(', ') || 'ноды и селектор'}
-                    {amneziaOffDialog?.providerPath ? (
+                    В config.yaml найден импорт {pluginOffDialog?.kind === 'redshield' ? 'RedShield' : 'Amnezia Premium'}. При отключении
+                    плагина будут удалены блоки с маркерами: {items.join(', ') || 'ноды и селектор'}
+                    {pluginOffDialog?.footprint.providerPath ? (
                       <>
-                        , а файл провайдера <span className="font-mono">{amneziaOffDialog.providerPath}</span> — с диска
+                        , а файл провайдера <span className="font-mono">{pluginOffDialog.footprint.providerPath}</span> — с диска
                       </>
                     ) : null}
                     .
@@ -1577,7 +1601,7 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Отмена</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmAmneziaOff()}>Отключить и удалить</AlertDialogAction>
+            <AlertDialogAction onClick={() => void confirmPluginOff()}>Отключить и удалить</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -38,6 +38,7 @@ import {
   IconGlobe,
   IconHistory,
   IconPlanet,
+  IconShield,
   IconLink,
   IconPencil,
   IconRefresh,
@@ -86,6 +87,7 @@ const loadConnections = () => import('./mihomo/Connections')
 const ConnectionsPanel = lazyLoad(loadConnections, 'ConnectionsPanel')
 const SelectorsPanel = lazyLoad(() => import('./mihomo/Selectors'), 'SelectorsPanel')
 const AmneziaPremiumPanel = lazyLoad(() => import('./mihomo/AmneziaPremiumPanel'), 'AmneziaPremiumPanel')
+const RedShieldPanel = lazyLoad(() => import('./mihomo/RedShieldPanel'), 'RedShieldPanel')
 const GlassLens = lazyLoad(() => import('../ui/liquid-glass/glass-lens'), 'GlassLens')
 import { DnsPanel } from './mihomo/DnsPanel'
 import { getMihomoSectionHeaderLine, getMihomoSections, type MihomoSectionKey } from './mihomo/sectionNavigation'
@@ -105,7 +107,7 @@ const BackupsModalContainer = memo(function BackupsModalContainer({ onRefreshCon
 })
 
 type ClashMode = 'rule' | 'global' | 'direct'
-export type PanelTab = 'selectors' | 'connections' | 'config' | 'dns' | 'amnezia' | 'log'
+export type PanelTab = 'selectors' | 'connections' | 'config' | 'dns' | 'amnezia' | 'redshield' | 'log'
 type ApiResult = { success: boolean; error?: string }
 
 const HOT_RELOAD_UNAVAILABLE = 'Hot reload unavailable'
@@ -616,6 +618,7 @@ export function ConfigPanel({
   const guiOutbounds = useSettings((s) => s.guiOutbounds)
   const multiRouter = useSettings((s) => s.multiRouter)
   const amneziaPremium = useSettings((s) => s.amneziaPremium)
+  const redshield = useSettings((s) => s.redshield)
   const closeConnsOnApply = useSettings((s) => s.closeConnectionsOnApply)
   const hiddenConfigFiles = useSettings((s) => s.hiddenConfigFiles)
   const [configHistoryFile, setConfigHistoryFile] = useState<string | null>(null)
@@ -823,6 +826,7 @@ export function ConfigPanel({
     if (isConfigsLoading || serviceStatus === 'loading' || serviceStatus === 'pending' || (isMihomo && proxiesLoading)) return
     const queue: PanelTab[] = isMihomo ? ['config', 'connections', 'dns'] : []
     if (isMihomo && amneziaPremium) queue.push('amnezia')
+    if (isMihomo && redshield) queue.push('redshield')
     if (isMobile) queue.push('log')
     const next = queue.find((panel) => !mountedPanels.has(panel))
     if (!next || (next !== 'config' && !isEditorMounted)) return
@@ -854,7 +858,18 @@ export function ConfigPanel({
       cancelAnimationFrame(frame)
       cancelIdle?.()
     }
-  }, [isConfigsLoading, serviceStatus, isMihomo, amneziaPremium, proxiesLoading, isMobile, mountedPanels, isEditorMounted, mountPanel])
+  }, [
+    isConfigsLoading,
+    serviceStatus,
+    isMihomo,
+    amneziaPremium,
+    redshield,
+    proxiesLoading,
+    isMobile,
+    mountedPanels,
+    isEditorMounted,
+    mountPanel,
+  ])
   useLayoutEffect(() => {
     onPanelChange?.(currentPanel)
   }, [currentPanel, onPanelChange, selectorsStatusBar, isRunning])
@@ -1550,6 +1565,7 @@ export function ConfigPanel({
         { value: 'dns', label: 'DNS', icon: IconWorld },
         { value: 'config', label: 'Конфиг', icon: IconFileCode },
         ...(amneziaPremium ? [{ value: 'amnezia' as const, label: 'Amnezia Premium', icon: IconPlanet }] : []),
+        ...(redshield ? [{ value: 'redshield' as const, label: 'RedShield', icon: IconShield }] : []),
         { value: 'log', label: logOnlyNav ? 'Журнал' : 'Статус', icon: IconTerminal2 },
       ]
     : [
@@ -1756,6 +1772,11 @@ export function ConfigPanel({
                           Amnezia Premium
                         </TabsTrigger>
                       )}
+                      {redshield && (
+                        <TabsTrigger value="redshield" className="p-0 text-sm font-semibold md:text-lg">
+                          RedShield
+                        </TabsTrigger>
+                      )}
                     </TabsList>
                   </Tabs>
                 </div>
@@ -1837,7 +1858,7 @@ export function ConfigPanel({
             )}
 
             {mountConfig && (
-              <div hidden={!showConfig} className="min-w-0 max-w-full md:ml-auto">
+              <div hidden={!showConfig} className="max-w-full min-w-0 md:ml-auto">
                 <ScrollArea
                   orientation="horizontal"
                   onViewportWheel={(e) => {
@@ -1847,61 +1868,61 @@ export function ConfigPanel({
                     el.scrollLeft += e.deltaY
                   }}
                 >
-                {isConfigsLoading ? (
-                  <div className="flex gap-2">
-                    {[525, 310].map((w) => (
-                      <Skeleton key={w} className="h-9 gap-0.5 rounded-lg p-0.75" style={{ width: w }} />
-                    ))}
-                  </div>
-                ) : (
-                  <Tabs
-                    value={activeConfig?.file || ''}
-                    onValueChange={(value) => {
-                      const index = configs.findIndex((c) => c.file === value)
-                      if (index >= 0) switchTab(index)
-                    }}
-                    className="flex-row!"
-                  >
-                    {coreConfigs.length > 0 && (
-                      <TabsList className="shrink-0">
-                        {coreConfigs.map((config) => (
-                          <ConfigTab
-                            key={config.file}
-                            config={config}
-                            currentCore={currentCore}
-                            isActive={config.file === activeConfigFile}
-                            isPanelVisible={currentPanel === 'config'}
-                            subscriptionId={subscriptionIdByFile[fileBaseName(config.file)]}
-                            showToast={showToast}
-                            onRefreshConfigs={refreshConfigsAndEditor}
-                            onOpenHistory={openConfigHistory}
-                            onNavigateToSection={navigateToSection}
-                            onHideFile={(file) => void hideConfigFile(file)}
-                            withContextMenu
-                          />
-                        ))}
-                      </TabsList>
-                    )}
-                    {xkeenConfigs.length > 0 && (
-                      <TabsList className="shrink-0">
-                        {xkeenConfigs.map((config) => (
-                          <ConfigTab
-                            key={config.file}
-                            config={config}
-                            currentCore={currentCore}
-                            isActive={config.file === activeConfigFile}
-                            isPanelVisible={currentPanel === 'config'}
-                            subscriptionId={subscriptionIdByFile[fileBaseName(config.file)]}
-                            showToast={showToast}
-                            onRefreshConfigs={refreshConfigsAndEditor}
-                            onOpenHistory={openConfigHistory}
-                            onNavigateToSection={navigateToSection}
-                          />
-                        ))}
-                      </TabsList>
-                    )}
-                  </Tabs>
-                )}
+                  {isConfigsLoading ? (
+                    <div className="flex gap-2">
+                      {[525, 310].map((w) => (
+                        <Skeleton key={w} className="h-9 gap-0.5 rounded-lg p-0.75" style={{ width: w }} />
+                      ))}
+                    </div>
+                  ) : (
+                    <Tabs
+                      value={activeConfig?.file || ''}
+                      onValueChange={(value) => {
+                        const index = configs.findIndex((c) => c.file === value)
+                        if (index >= 0) switchTab(index)
+                      }}
+                      className="flex-row!"
+                    >
+                      {coreConfigs.length > 0 && (
+                        <TabsList className="shrink-0">
+                          {coreConfigs.map((config) => (
+                            <ConfigTab
+                              key={config.file}
+                              config={config}
+                              currentCore={currentCore}
+                              isActive={config.file === activeConfigFile}
+                              isPanelVisible={currentPanel === 'config'}
+                              subscriptionId={subscriptionIdByFile[fileBaseName(config.file)]}
+                              showToast={showToast}
+                              onRefreshConfigs={refreshConfigsAndEditor}
+                              onOpenHistory={openConfigHistory}
+                              onNavigateToSection={navigateToSection}
+                              onHideFile={(file) => void hideConfigFile(file)}
+                              withContextMenu
+                            />
+                          ))}
+                        </TabsList>
+                      )}
+                      {xkeenConfigs.length > 0 && (
+                        <TabsList className="shrink-0">
+                          {xkeenConfigs.map((config) => (
+                            <ConfigTab
+                              key={config.file}
+                              config={config}
+                              currentCore={currentCore}
+                              isActive={config.file === activeConfigFile}
+                              isPanelVisible={currentPanel === 'config'}
+                              subscriptionId={subscriptionIdByFile[fileBaseName(config.file)]}
+                              showToast={showToast}
+                              onRefreshConfigs={refreshConfigsAndEditor}
+                              onOpenHistory={openConfigHistory}
+                              onNavigateToSection={navigateToSection}
+                            />
+                          ))}
+                        </TabsList>
+                      )}
+                    </Tabs>
+                  )}
                 </ScrollArea>
               </div>
             )}
@@ -1982,6 +2003,27 @@ export function ConfigPanel({
                   >
                     <LazyBoundary>
                       <AmneziaPremiumPanel
+                        configs={configs}
+                        isRunning={isRunning}
+                        onReplaceConfigText={replaceConfigYaml}
+                        onConfigSaved={handleAmneziaFileSaved}
+                        onPersistConfig={persistAmneziaConfig}
+                        onRemoveConfigFile={removeAmneziaConfigFile}
+                        showToast={showToast}
+                      />
+                    </LazyBoundary>
+                  </div>
+                )}
+                {/* handlers ниже — путей-агностичны (amnezia-именование историческое), подходят обеим вкладкам */}
+                {redshield && mountedPanels.has('redshield') && (
+                  <div
+                    ref={(el) => {
+                      panelScrollRefs.current.redshield = el
+                    }}
+                    className={cn(currentPanel !== 'redshield' && 'hidden')}
+                  >
+                    <LazyBoundary>
+                      <RedShieldPanel
                         configs={configs}
                         isRunning={isRunning}
                         onReplaceConfigText={replaceConfigYaml}
