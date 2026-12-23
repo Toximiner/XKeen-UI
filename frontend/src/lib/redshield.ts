@@ -236,18 +236,9 @@ export async function rsList(c: RedShieldCreds, auth?: RsAuth): Promise<RsListRe
 /** Конфиг страны: POST /awg3/ (создать слот) → POST /awg3/dl/2 (забрать .conf).
  *  Слот остаётся занятым — освобождается только rsRemove. replaceSlotId — старый
  *  слот той же страны при перевыпуске («Обновить»): backend удалит его после успеха. */
-export interface RsHostPrefs {
-  /** alt_hosts_flag: 0 — обычный, 1 — маскирующийся поддомен, 2 — доп. хосты. */
-  alt: boolean
-  additional: boolean
-  ad: boolean
-  tracker: boolean
-  malware: boolean
-}
+import { altHostsFlag, type RsHostPrefs } from './redshieldPrefs'
 
-export function altHostsFlag(p: RsHostPrefs): 0 | 1 | 2 {
-  return p.alt ? (p.additional ? 2 : 1) : 0
-}
+export { altHostsFlag, type RsHostPrefs }
 
 export async function rsConfig(
   c: RedShieldCreds,

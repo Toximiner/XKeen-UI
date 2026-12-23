@@ -75,6 +75,7 @@ import {
   type RsCountryMeta,
   type RsListResult,
 } from '@/lib/redshield'
+import { settingsDirtyFor } from '@/lib/redshieldPrefs'
 
 const CodeMirrorEditorLazy = lazyLoad(() => import('@/components/configuration/CodeMirror'), 'CodeMirrorEditor')
 
@@ -528,13 +529,9 @@ export function RedShieldPanel({
   }, [configs])
 
   const marker = useMemo(() => parseMarkerInfo(configText), [configText])
-  // Тумблеры отличаются от применённых к активному слоту — нужен перевыпуск.
-  // Без записи (нода создана до трекинга) сравниваем с текущими дефолтами:
-  // так создаются все новые ноды (флаг 1, фильтры выкл), а старые со
-  // `*.superbhost.xyz` (флаг 0) всё равно требуют перевыпуска.
-  const DEFAULT_PREFS: RsHostPrefs = { alt: true, additional: false, ad: false, tracker: false, malware: false }
-  const settingsDirty =
-    !!marker?.slot && JSON.stringify(appliedPrefs?.slot === marker.slot ? appliedPrefs.prefs : DEFAULT_PREFS) !== JSON.stringify(hostPrefs)
+  // Тумблеры отличаются от применённых к активному слоту — нужен перевыпуск
+  // (чистая выкладка в redshieldPrefs.ts, покрыта node-тестами).
+  const settingsDirty = settingsDirtyFor(marker?.slot, hostPrefs, appliedPrefs)
   const blocks = useMemo(() => (marker ? markerBlocks(configText) : []), [configText, marker])
 
   const providerPath = useMemo(() => {
