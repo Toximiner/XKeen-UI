@@ -468,6 +468,7 @@ pub struct PluginsSettings {
     pub multi_router: bool,
     pub routers: Vec<RemoteRouter>,
     pub amnezia_premium: bool,
+    pub redshield: bool,
 }
 
 #[derive(Clone, Serialize, Default)]
