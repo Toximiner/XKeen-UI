@@ -51,6 +51,7 @@ const initialSettings: AppSettings = {
   authEnabled: false,
   multiRouter: false,
   amneziaPremium: false,
+  redshield: false,
   hiddenConfigFiles: [],
   configHistoryMaxSnapshots: 0,
   emojiFont: getStoredEmojiFont(),

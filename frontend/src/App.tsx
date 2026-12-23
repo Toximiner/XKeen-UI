@@ -19,7 +19,8 @@ import { UpdateModal } from './components/modals/Update'
 import { StatusBar } from './components/status/StatusBar'
 import { Toaster } from './components/ui/toast'
 import { apiCall, capitalize } from './lib/api'
-import { stripMarkerBlocks } from './lib/amneziaPremium'
+import { stripMarkerBlocks as stripAmneziaMarkerBlocks } from './lib/amneziaPremium'
+import { stripMarkerBlocks as stripRedShieldMarkerBlocks } from './lib/redshield'
 import { useMobileNavStyle } from './lib/mobile-nav-style'
 import { useLazyMount } from './lib/loader'
 import { ONLINE_PING_INTERVAL_MS, LOCAL_ROUTER_ID, routerId } from './lib/multi-routers/model'
@@ -79,6 +80,7 @@ interface ModalManagerProps {
   onReplace: (kind: 'proxy' | 'provider', content: string, oldName: string, renameRefs: boolean) => void
   onImportTemplate: (url: string) => Promise<void>
   onStripAmneziaBlocks: (providerName?: string) => Promise<boolean>
+  onStripRedShieldBlocks: (providerName?: string) => Promise<boolean>
   openModal: (modal: string) => void
 }
 
@@ -90,6 +92,7 @@ const ModalManager = memo(function ModalManager({
   onReplace,
   onImportTemplate,
   onStripAmneziaBlocks,
+  onStripRedShieldBlocks,
   openModal,
 }: ModalManagerProps) {
   const { modals, dispatch } = useModalContext()
@@ -121,7 +124,7 @@ const ModalManager = memo(function ModalManager({
       {mountImport && <ImportModal onGenerate={onGenerate} onAddToConfig={onAddToConfig} onReplace={onReplace} />}
       {mountAmneziaImport && <ImportAmneziaModal onAddToConfig={onAddToConfig} />}
       {mountTemplate && <TemplateModal onImport={onImportTemplate} />}
-      {mountSettings && <SettingsModal onStripAmneziaBlocks={onStripAmneziaBlocks} />}
+      {mountSettings && <SettingsModal onStripAmneziaBlocks={onStripAmneziaBlocks} onStripRedShieldBlocks={onStripRedShieldBlocks} />}
       {mountGeoScan && <GeoScanModal />}
       {mountGeoExplorer && <GeoExplorerModal />}
       {mountRouteTest && <RouteTesterModal />}
@@ -328,6 +331,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             authEnabled: !!data.auth?.enabled,
             multiRouter: data.plugins?.multi_router ?? false,
             amneziaPremium: data.plugins?.amnezia_premium ?? false,
+            redshield: data.plugins?.redshield ?? false,
             hiddenConfigFiles: data.ui?.hidden_files ?? [],
           },
         })
@@ -581,13 +585,14 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
    * в обратном порядке reload упрётся в несуществующий файл. Возвращает false,
    * если config.yaml не сохранился: плагин в этом случае НЕ отключается.
    */
-  const stripAmneziaBlocks = useCallback(
+  const makeStripImportBlocks =
+    (strip: (content: string, providerName?: string) => string) =>
     async (providerName?: string): Promise<boolean> => {
       const appState = getAppState()
       const index = appState.configs.findIndex((c) => c.file.endsWith('/config.yaml') || c.file === 'config.yaml')
       if (index < 0) return false
       const config = appState.configs[index]
-      const stripped = stripMarkerBlocks(config.content, providerName)
+      const stripped = strip(config.content, providerName)
       if (stripped === config.content) return true
       const editor = configActionsRef.current.getActiveIndex() === index ? editorRef.current : null
       if (editor) editor.replaceAll(stripped)
@@ -617,9 +622,10 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       // ждать F5.
       syncClashApiPort(500)
       return true
-    },
-    [dispatch, showToast]
-  )
+    }
+
+  const stripAmneziaBlocks = useCallback(makeStripImportBlocks(stripAmneziaMarkerBlocks), [dispatch, showToast])
+  const stripRedShieldBlocks = useCallback(makeStripImportBlocks(stripRedShieldMarkerBlocks), [dispatch, showToast])
 
   useEffect(() => {
     if (activeCore !== 'xray') return
@@ -803,6 +809,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         onReplace={onReplace}
         onImportTemplate={importTemplate}
         onStripAmneziaBlocks={stripAmneziaBlocks}
+        onStripRedShieldBlocks={stripRedShieldBlocks}
         openModal={openModal}
       />
     </div>
