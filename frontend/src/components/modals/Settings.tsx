@@ -1171,7 +1171,7 @@ export function SettingsModal({
                 className="border-border w-max shrink-0 justify-start gap-2 rounded-none border-b px-0 whitespace-nowrap"
               >
                 <TabsTrigger value="general">Общие</TabsTrigger>
-                <TabsTrigger value="gui">Xray</TabsTrigger>
+                <TabsTrigger value="gui">Режим GUI</TabsTrigger>
                 <TabsTrigger value="clash-api">Mihomo</TabsTrigger>
                 <TabsTrigger value="updates">Обновления</TabsTrigger>
                 <TabsTrigger value="plugins">Плагины</TabsTrigger>
@@ -1349,7 +1349,7 @@ export function SettingsModal({
                       <FieldContent>
                         <FieldLabel htmlFor="ping-mode">Режим теста</FieldLabel>
                         <FieldDescription className="text-[13px] whitespace-pre-line">
-                          Двойной: первый запрос с закрытием соединения для прогрева DNS/MUX, второй - сам тест.{'\n'} KeepAlive: первое
+                          Применяется только к замерам через Xray. Двойной: первый запрос с закрытием соединения для прогрева DNS/MUX, второй - сам тест.{'\n'} KeepAlive: первое
                           соединение не закрывается, второй запрос идёт по нему же.
                         </FieldDescription>
                       </FieldContent>

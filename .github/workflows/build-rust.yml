@@ -26,16 +26,19 @@ jobs:
     strategy:
       matrix:
         include:
+          # nightly is pinned (mips targets need build-std): the bleeding-edge
+          # nightly-2026-12 broke compilation of upstream route_test code
+          # ("higher-ranked lifetime error"). Bump deliberately, with a test run.
           - target: aarch64-unknown-linux-musl
             name: arm64-v8a
             toolchain: stable
           - target: mipsel-unknown-linux-musl
             name: mips32le
-            toolchain: nightly
+            toolchain: nightly-2026-11-30
             rustflags: "-C target-feature=+crt-static -C relocation-model=static -C link-arg=-no-pie -L /usr/local/mipsel-linux-muslsf/lib -L /usr/local/lib/gcc/mipsel-linux-muslsf/9.2.0"
           - target: mips-unknown-linux-musl
             name: mips32
-            toolchain: nightly
+            toolchain: nightly-2026-11-30
             rustflags: "-C target-feature=+crt-static -C relocation-model=static -C link-arg=-no-pie -L /usr/local/mips-linux-muslsf/lib -L /usr/local/lib/gcc/mips-linux-muslsf/9.2.0"
           # - target: mipsel-unknown-linux-gnu
           #   name: mips32le-gnu
