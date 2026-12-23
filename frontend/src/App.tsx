@@ -19,7 +19,8 @@ import { UpdateModal } from './components/modals/Update'
 import { StatusBar } from './components/status/StatusBar'
 import { Toaster } from './components/ui/toast'
 import { apiCall, capitalize } from './lib/api'
-import { stripMarkerBlocks } from './lib/amneziaPremium'
+import { stripMarkerBlocks as stripAmneziaMarkerBlocks } from './lib/amneziaPremium'
+import { stripMarkerBlocks as stripRedShieldMarkerBlocks } from './lib/redshield'
 import { useMobileNavStyle } from './lib/mobile-nav-style'
 import { useLazyMount } from './lib/loader'
 import { ONLINE_PING_INTERVAL_MS, LOCAL_ROUTER_ID, routerId } from './lib/multi-routers/model'
@@ -34,6 +35,7 @@ import {
   syncClashApiPort,
   useAppActions,
   useCurrentCore,
+  useServiceStatus,
   useModalContext,
   useSettings,
 } from './lib/store'
@@ -47,7 +49,7 @@ import {
   type EmojiFont,
   type ThemeMode,
 } from './lib/types'
-import { parseClashApiCredentials } from './lib/utils'
+import { cn, parseClashApiCredentials } from './lib/utils'
 import { parseXraySubscriptionResponse, planXraySubscription, readSubscriptions, updateXrayOutbounds } from './lib/xray-subscription-config'
 import { parse as parseJsonc } from 'jsonc-parser'
 
@@ -78,6 +80,7 @@ interface ModalManagerProps {
   onReplace: (kind: 'proxy' | 'provider', content: string, oldName: string, renameRefs: boolean) => void
   onImportTemplate: (url: string) => Promise<void>
   onStripAmneziaBlocks: (providerName?: string) => Promise<boolean>
+  onStripRedShieldBlocks: (providerName?: string) => Promise<boolean>
   openModal: (modal: string) => void
 }
 
@@ -89,6 +92,7 @@ const ModalManager = memo(function ModalManager({
   onReplace,
   onImportTemplate,
   onStripAmneziaBlocks,
+  onStripRedShieldBlocks,
   openModal,
 }: ModalManagerProps) {
   const { modals, dispatch } = useModalContext()
@@ -120,7 +124,7 @@ const ModalManager = memo(function ModalManager({
       {mountImport && <ImportModal onGenerate={onGenerate} onAddToConfig={onAddToConfig} onReplace={onReplace} />}
       {mountAmneziaImport && <ImportAmneziaModal onAddToConfig={onAddToConfig} />}
       {mountTemplate && <TemplateModal onImport={onImportTemplate} />}
-      {mountSettings && <SettingsModal onStripAmneziaBlocks={onStripAmneziaBlocks} />}
+      {mountSettings && <SettingsModal onStripAmneziaBlocks={onStripAmneziaBlocks} onStripRedShieldBlocks={onStripRedShieldBlocks} />}
       {mountGeoScan && <GeoScanModal />}
       {mountGeoExplorer && <GeoExplorerModal />}
       {mountRouteTest && <RouteTesterModal />}
@@ -133,17 +137,18 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   const multiRouter = useSettings((s) => s.multiRouter)
   const guiOutbounds = useSettings((s) => s.guiOutbounds)
   const activeCore = useCurrentCore()
+  const serviceStatus = useServiceStatus()
+  const selectorsStatusBar = useMobileNavStyle((s) => s.selectorsStatusBar)
   const [subscriptionsOpen, setSubscriptionsOpen] = useState(false)
   const mountSubscriptions = useLazyMount(subscriptionsOpen)
-  const [statusBarVisible, setStatusBarVisible] = useState(false)
+  const [activePanel, setActivePanel] = useState<PanelTab>('selectors')
+  const statusBarVisible =
+    selectorsStatusBar && activeCore === 'mihomo'
+      ? activePanel === 'selectors' || (activePanel === 'config' && serviceStatus !== 'running')
+      : activePanel === 'log'
+  const edgeToEdgePanel = activeCore === 'mihomo' && activePanel === 'dns'
   const handlePanelChange = useCallback((panel: PanelTab) => {
-    const { currentCore, serviceStatus } = getAppState()
-    const { selectorsStatusBar } = useMobileNavStyle.getState()
-    setStatusBarVisible(
-      selectorsStatusBar && currentCore === 'mihomo'
-        ? panel === 'selectors' || (panel === 'config' && serviceStatus !== 'running')
-        : panel === 'log'
-    )
+    setActivePanel(panel)
   }, [])
   const editorRef = useRef<CodeMirrorRef | null>(null)
   const configActionsRef = useRef<{ switchTab: (index: number) => void; getActiveIndex: () => number; openConfig: () => void }>({
@@ -326,6 +331,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             authEnabled: !!data.auth?.enabled,
             multiRouter: data.plugins?.multi_router ?? false,
             amneziaPremium: data.plugins?.amnezia_premium ?? false,
+            redshield: data.plugins?.redshield ?? false,
             hiddenConfigFiles: data.ui?.hidden_files ?? [],
           },
         })
@@ -579,13 +585,14 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
    * в обратном порядке reload упрётся в несуществующий файл. Возвращает false,
    * если config.yaml не сохранился: плагин в этом случае НЕ отключается.
    */
-  const stripAmneziaBlocks = useCallback(
+  const makeStripImportBlocks =
+    (strip: (content: string, providerName?: string) => string) =>
     async (providerName?: string): Promise<boolean> => {
       const appState = getAppState()
       const index = appState.configs.findIndex((c) => c.file.endsWith('/config.yaml') || c.file === 'config.yaml')
       if (index < 0) return false
       const config = appState.configs[index]
-      const stripped = stripMarkerBlocks(config.content, providerName)
+      const stripped = strip(config.content, providerName)
       if (stripped === config.content) return true
       const editor = configActionsRef.current.getActiveIndex() === index ? editorRef.current : null
       if (editor) editor.replaceAll(stripped)
@@ -615,9 +622,10 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       // ждать F5.
       syncClashApiPort(500)
       return true
-    },
-    [dispatch, showToast]
-  )
+    }
+
+  const stripAmneziaBlocks = useCallback(makeStripImportBlocks(stripAmneziaMarkerBlocks), [dispatch, showToast])
+  const stripRedShieldBlocks = useCallback(makeStripImportBlocks(stripRedShieldMarkerBlocks), [dispatch, showToast])
 
   useEffect(() => {
     if (activeCore !== 'xray') return
@@ -753,7 +761,12 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
   )
 
   return (
-    <div className="app-viewport bg-muted dark:bg-background flex h-dvh flex-col overflow-hidden md:h-auto md:min-h-dvh md:overflow-visible">
+    <div
+      className={cn(
+        'app-viewport bg-muted dark:bg-background flex h-dvh flex-col overflow-hidden md:h-auto md:min-h-dvh md:overflow-visible',
+        edgeToEdgePanel && 'app-edge-to-edge'
+      )}
+    >
       <div aria-hidden="true" className="status-bar-tint" />
       <main className="flex min-h-0 flex-1 flex-col md:min-h-[auto]">
         <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-2 pt-0 pb-0 md:min-h-[auto] md:gap-3 md:py-3 md:pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(0.75rem,env(safe-area-inset-left))]">
@@ -796,6 +809,7 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
         onReplace={onReplace}
         onImportTemplate={importTemplate}
         onStripAmneziaBlocks={stripAmneziaBlocks}
+        onStripRedShieldBlocks={stripRedShieldBlocks}
         openModal={openModal}
       />
     </div>

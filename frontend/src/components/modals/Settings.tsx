@@ -34,7 +34,8 @@ import {
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { apiCall } from '../../lib/api'
 import { amneziaFootprint, providerNameFromPath, type AmneziaFootprint } from '../../lib/amneziaPremium'
-import { saveStatusBarAccentColor, saveStatusBarStyle, type StatusBarAccentColor } from '../../lib/status-bar-style'
+import { parseMarkerInfo, redshieldFootprint, type RedShieldFootprint } from '../../lib/redshield'
+import { saveStatusBarStyle, type StatusBarStyle } from '../../lib/status-bar-style'
 import { applyEmojiFont } from '../../lib/theme'
 import { saveProxyLabelStyle, type ProxyLabelStyle } from '../../lib/proxy-label-style'
 import { useAppContext, useModalContext } from '../../lib/store'
@@ -161,6 +162,13 @@ const pluginSettings: ToggleSetting[] = [
     title: 'Amnezia Premium',
     description: 'Вкладка с подпиской Amnezia Premium: импорт, переключение стран, обновление конфига',
   },
+  {
+    id: 'redshield',
+    key: 'redshield',
+    path: 'plugins.redshield',
+    title: 'RedShield VPN',
+    description: 'Вкладка с личным кабинетом RedShield: импорт AWG-конфигов по странам, переключение, слоты',
+  },
 ]
 
 const themeOptions: { value: ThemeMode; label: string }[] = [
@@ -174,12 +182,8 @@ const emojiFontOptions: { value: EmojiFont; label: string }[] = [
   { value: 'notocoloremoji', label: 'Noto Color Emoji' },
 ]
 
-const statusBarStyleOptions = [
+const statusBarStyleOptions: { value: StatusBarStyle; label: string }[] = [
   { value: 'standard', label: 'Стандартный' },
-  { value: 'accent', label: 'Акцентный' },
-]
-
-const statusBarAccentColorOptions: { value: StatusBarAccentColor; label: string }[] = [
   { value: 'blue', label: 'Синий' },
   { value: 'status', label: 'Статус сервиса' },
 ]
@@ -870,15 +874,28 @@ function AuthSettingsField({
   )
 }
 
-export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: (providerName?: string) => Promise<boolean> }) {
+export function SettingsModal({
+  onStripAmneziaBlocks,
+  onStripRedShieldBlocks,
+}: {
+  onStripAmneziaBlocks: (providerName?: string) => Promise<boolean>
+  onStripRedShieldBlocks: (providerName?: string) => Promise<boolean>
+}) {
   const liquidGlass = useMobileNavStyle((s) => s.liquidGlass)
   const setLiquidGlass = useMobileNavStyle((s) => s.setLiquidGlass)
+  const collapseMobileNav = useMobileNavStyle((s) => s.collapseMobileNav)
+  const setCollapseMobileNav = useMobileNavStyle((s) => s.setCollapseMobileNav)
   const selectorsStatusBar = useMobileNavStyle((s) => s.selectorsStatusBar)
   const setSelectorsStatusBar = useMobileNavStyle((s) => s.setSelectorsStatusBar)
   const { state, dispatch, showToast } = useAppContext({ includeConfigs: true, includeSettings: true })
   const { modals } = useModalContext()
   const { settings } = state
-  const [amneziaOffDialog, setAmneziaOffDialog] = useState<AmneziaFootprint | null>(null)
+  const [pluginOffDialog, setPluginOffDialog] = useState<{
+    kind: 'amnezia' | 'redshield'
+    footprint: AmneziaFootprint | RedShieldFootprint
+    /** П.8: id занятого слота RedShield из маркера — предостеречь пользователя. */
+    slotId: string | null
+  } | null>(null)
 
   const close = useCallback(() => dispatch({ type: 'SHOW_MODAL', modal: 'showSettingsModal', show: false }), [dispatch])
 
@@ -905,13 +922,20 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
 
   const toggleSetting = useCallback(
     async (item: ToggleSetting, value: boolean) => {
-      // Выключение плагина Amnezia Premium при импортированной подписке:
-      // предупреждение + удаление всех следов (блоки в config.yaml, файл провайдера).
-      if (item.path === 'plugins.amnezia_premium' && value === false) {
+      // Выключение плагина импорта (Amnezia Premium / RedShield) при уже
+      // импортированных нодах: предупреждение + удаление всех следов
+      // (блоки в config.yaml, файл провайдера).
+      if ((item.path === 'plugins.amnezia_premium' || item.path === 'plugins.redshield') && value === false) {
         const cfg = state.configs.find((c) => c.file.endsWith('/config.yaml') || c.file === 'config.yaml')
-        const footprint = cfg ? amneziaFootprint(cfg.content) : null
+        const isRs = item.path === 'plugins.redshield'
+        const footprint = cfg ? (isRs ? redshieldFootprint(cfg.content) : amneziaFootprint(cfg.content)) : null
         if (footprint?.present) {
-          setAmneziaOffDialog(footprint)
+          // П.8: слот RedShield выключением плагина НЕ освобождается — предупредить честно.
+          setPluginOffDialog({
+            kind: isRs ? 'redshield' : 'amnezia',
+            footprint,
+            slotId: isRs && cfg ? (parseMarkerInfo(cfg.content)?.slot ?? null) : null,
+          })
           return
         }
       }
@@ -924,40 +948,43 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
   /** Подтверждение выключения: следы из config.yaml (с сохранением на устройство),
    *  затем файл ноды — и только после этого тумблер. Если конфиг не сохранился,
    *  плагин остаётся включённым: повтор выключения повторит очистку. */
-  const confirmAmneziaOff = useCallback(async () => {
-    const footprint = amneziaOffDialog
-    setAmneziaOffDialog(null)
+  const confirmPluginOff = useCallback(async () => {
+    const dialog = pluginOffDialog
+    setPluginOffDialog(null)
+    if (!dialog) return
+    const { kind, footprint } = dialog
+    const isRs = kind === 'redshield'
+    const pluginName = isRs ? 'RedShield VPN' : 'Amnezia Premium'
 
-    if (footprint) {
-      // Блоки маркеров удаляем в App (там же, где активный редактор), чтобы
-      // синхронизировать и стор, и смонтированный редактор одновременно.
-      // Имя провайдера — чтобы вместе с блоками ушла и ручная строка в `use:`.
-      // onStripAmneziaBlocks сохраняет config.yaml на устройство (mihomo
-      // перезагружается без провайдера) — только после этого файл ноды безопасен.
-      const stripped = await onStripAmneziaBlocks(footprint.providerPath ? providerNameFromPath(footprint.providerPath) : undefined)
-      if (!stripped) {
-        showToast('Плагин не отключён: config.yaml не сохранён. Проверьте конфиг во вкладке «Конфигурация» и повторите.', 'error')
-        return
-      }
-      // Файл ноды без маркерных строк — опознаём по пути из провайдер-блока (его
-      // сгенерировали мы), поэтому маркер внутри файла проверять не нужно.
-      if (footprint.providerPath) {
-        const res = await fetch('/api/configs', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ file: footprint.providerPath }),
-        }).catch(() => null)
-        // Бэкенд всегда отвечает HTTP 200: статус — в success/error тела, не в status-коде.
-        const delData = (await res?.json().catch(() => null)) as { error?: string } | null
-        if (res && !delData?.error) dispatch({ type: 'REMOVE_CONFIG', file: footprint.providerPath })
-        else showToast(`Файл провайдера не удалён: ${delData?.error ?? 'неизвестная ошибка'} — уберите вручную`, 'error')
-      }
-      showToast('Плагин Amnezia Premium отключён: следы импорта удалены из config.yaml и файла ноды.', 'success')
+    // Блоки маркеров удаляем в App (там же, где активный редактор), чтобы
+    // синхронизировать и стор, и смонтированный редактор одновременно.
+    // Имя провайдера — чтобы вместе с блоками ушла и ручная строка в `use:`.
+    // onStrip* сохраняет config.yaml на устройство (mihomo перезагружается без
+    // провайдера) — только после этого файл ноды безопасен.
+    const strip = isRs ? onStripRedShieldBlocks : onStripAmneziaBlocks
+    const stripped = await strip(footprint.providerPath ? providerNameFromPath(footprint.providerPath) : undefined)
+    if (!stripped) {
+      showToast('Плагин не отключён: config.yaml не сохранён. Проверьте конфиг во вкладке «Конфигурация» и повторите.', 'error')
+      return
     }
+    // Файл ноды без маркерных строк — опознаём по пути из провайдер-блока (его
+    // сгенерировали мы), поэтому маркер внутри файла проверять не нужно.
+    if (footprint.providerPath) {
+      const res = await fetch('/api/configs', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: footprint.providerPath }),
+      }).catch(() => null)
+      // Бэкенд всегда отвечает HTTP 200: статус — в success/error тела, не в status-коде.
+      const delData = (await res?.json().catch(() => null)) as { error?: string } | null
+      if (res && !delData?.error) dispatch({ type: 'REMOVE_CONFIG', file: footprint.providerPath })
+      else showToast(`Файл провайдера не удалён: ${delData?.error ?? 'неизвестная ошибка'} — уберите вручную`, 'error')
+    }
+    showToast(`Плагин ${pluginName} отключён: следы импорта удалены из config.yaml и файла ноды.`, 'success')
 
-    const ok = await saveSetting('plugins.amnezia_premium', false)
-    if (ok) dispatch({ type: 'SET_SETTINGS', settings: { amneziaPremium: false } })
-  }, [amneziaOffDialog, dispatch, onStripAmneziaBlocks, saveSetting, showToast])
+    const ok = await saveSetting(isRs ? 'plugins.redshield' : 'plugins.amnezia_premium', false)
+    if (ok) dispatch({ type: 'SET_SETTINGS', settings: { [isRs ? 'redshield' : 'amneziaPremium']: false } as Partial<AppSettings> })
+  }, [pluginOffDialog, dispatch, onStripAmneziaBlocks, onStripRedShieldBlocks, saveSetting, showToast])
 
   const setCheckInterval = useCallback(
     async (item: IntervalSetting, value: number) => {
@@ -1005,18 +1032,9 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
 
   const setStatusBarStyle = useCallback(
     (value: string) => {
-      if (value !== 'standard' && value !== 'accent') return
+      if (value !== 'standard' && value !== 'blue' && value !== 'status') return
       saveStatusBarStyle(value)
       dispatch({ type: 'SET_SETTINGS', settings: { statusBarStyle: value } })
-    },
-    [dispatch]
-  )
-
-  const setStatusBarAccentColor = useCallback(
-    (value: string) => {
-      if (value !== 'blue' && value !== 'status') return
-      saveStatusBarAccentColor(value)
-      dispatch({ type: 'SET_SETTINGS', settings: { statusBarAccentColor: value } })
     },
     [dispatch]
   )
@@ -1189,66 +1207,7 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Separator className="my-2" />
-                    <Field orientation="horizontal" className="px-0 py-3">
-                      <FieldContent>
-                        <FieldLabel htmlFor="mobile-liquid-glass">Эффекты стекла</FieldLabel>
-                        <FieldDescription className="text-[13px]">Использовать эффекты стекла на мобильной панели вкладок</FieldDescription>
-                      </FieldContent>
-                      <Switch id="mobile-liquid-glass" checked={liquidGlass} onCheckedChange={setLiquidGlass} />
-                    </Field>
-                    <Separator className="my-2" />
-                    <Field orientation="horizontal" className="px-0 py-3">
-                      <FieldContent>
-                        <FieldLabel htmlFor="status-bar-style">Стиль статус-бара</FieldLabel>
-                        <FieldDescription className="text-[13px]">Оформление рамки состояния сервиса</FieldDescription>
-                      </FieldContent>
-                      <Select
-                        value={settings.statusBarStyle}
-                        items={Object.fromEntries(statusBarStyleOptions.map((o) => [o.value, o.label]))}
-                        onValueChange={setStatusBarStyle}
-                      >
-                        <SelectTrigger id="status-bar-style" className="w-42">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            {statusBarStyleOptions.map((item) => (
-                              <SelectItem key={item.value} value={item.value}>
-                                {item.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    {settings.statusBarStyle === 'accent' && (
-                      <Field orientation="horizontal" className="px-0 py-3">
-                        <FieldContent>
-                          <FieldLabel htmlFor="status-bar-accent-color">Цвет рамки статус-бара</FieldLabel>
-                          <FieldDescription className="text-[13px]">Цвет рамки акцентного статус-бара</FieldDescription>
-                        </FieldContent>
-                        <Select
-                          value={settings.statusBarAccentColor}
-                          items={Object.fromEntries(statusBarAccentColorOptions.map((o) => [o.value, o.label]))}
-                          onValueChange={setStatusBarAccentColor}
-                        >
-                          <SelectTrigger id="status-bar-accent-color" className="w-42">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              {statusBarAccentColorOptions.map((item) => (
-                                <SelectItem key={item.value} value={item.value}>
-                                  {item.label}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                      </Field>
-                    )}
-                    <Separator className="my-2" />
+                    <Separator className="my-0" />
                     <Field orientation="horizontal" className="px-0 py-3">
                       <FieldContent>
                         <FieldLabel htmlFor="emoji-font">Шрифт эмоджи</FieldLabel>
@@ -1275,16 +1234,57 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Separator className="my-2" />
+                    <Separator className="my-0" />
+                    <Field orientation="horizontal" className="px-0 py-3">
+                      <FieldContent>
+                        <FieldLabel htmlFor="status-bar-style">Стиль статус-бара</FieldLabel>
+                        <FieldDescription className="text-[13px]">Оформление рамки состояния сервиса</FieldDescription>
+                      </FieldContent>
+                      <Select
+                        value={settings.statusBarStyle}
+                        items={Object.fromEntries(statusBarStyleOptions.map((o) => [o.value, o.label]))}
+                        onValueChange={setStatusBarStyle}
+                      >
+                        <SelectTrigger id="status-bar-style" className="w-42">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {statusBarStyleOptions.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Separator className="my-0" />
+                    <Field orientation="horizontal" className="px-0 py-3">
+                      <FieldContent>
+                        <FieldLabel htmlFor="mobile-liquid-glass">Эффекты стекла</FieldLabel>
+                        <FieldDescription className="text-[13px]">Использовать эффекты стекла на мобильной панели вкладок</FieldDescription>
+                      </FieldContent>
+                      <Switch id="mobile-liquid-glass" checked={liquidGlass} onCheckedChange={setLiquidGlass} />
+                    </Field>
+                    <Separator className="my-0" />
+                    <Field orientation="horizontal" className="px-0 py-3">
+                      <FieldContent>
+                        <FieldLabel htmlFor="mobile-collapse-nav">Сворачивать панель вкладок</FieldLabel>
+                        <FieldDescription className="text-[13px]">Сворачивать мобильную панель вкладок при прокрутке вниз</FieldDescription>
+                      </FieldContent>
+                      <Switch id="mobile-collapse-nav" checked={collapseMobileNav} onCheckedChange={setCollapseMobileNav} />
+                    </Field>
+                    <Separator className="my-0" />
                     <p className="text-muted-foreground pt-3 pb-1 text-xs font-medium tracking-wider uppercase">Редактор</p>
                     <HiddenFilesField hiddenFiles={settings.hiddenConfigFiles} onRemoveFile={removeHiddenFile} />
-                    <Separator className="my-2" />
+                    <Separator className="my-0" />
                     <ConfigHistorySnapshotsField value={settings.configHistoryMaxSnapshots} onSave={setConfigHistoryMaxSnapshots} />
-                    <Separator className="my-2" />
+                    <Separator className="my-0" />
                     <p className="text-muted-foreground pt-3 pb-1 text-xs font-medium tracking-wider uppercase">Авторизация</p>
                     <AuthSettingsField authEnabled={settings.authEnabled} onToggle={toggleAuth} showToast={showToast} />
-                    <Separator className="my-2" />
-                    <p className="text-muted-foreground pt-1 pb-1 text-xs font-medium tracking-wider uppercase">Журнал</p>
+                    <Separator className="my-0" />
+                    <p className="text-muted-foreground pt-3 pb-1 text-xs font-medium tracking-wider uppercase">Журнал</p>
                     <Field orientation="horizontal" className="px-0 py-3">
                       <FieldContent>
                         <FieldLabel htmlFor="timezone">Часовой пояс</FieldLabel>
@@ -1315,8 +1315,8 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Separator className="my-2" />
-                    <p className="text-muted-foreground pt-1 pb-1 text-xs font-medium tracking-wider uppercase">Тест подключений</p>
+                    <Separator className="my-0" />
+                    <p className="text-muted-foreground pt-3 pb-1 text-xs font-medium tracking-wider uppercase">Тест подключений</p>
                     <PingTestSettingsField
                       key={`${settings.pingTestUrl}\x00${settings.pingTestTimeout}`}
                       pingUrl={settings.pingTestUrl}
@@ -1324,7 +1324,27 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
                       onSave={savePingTestSettings}
                       showToast={showToast}
                     />
-                    <Separator />
+                  </FieldGroup>
+                </TabsContent>
+
+                <TabsContent value="gui">
+                  <p className="text-muted-foreground pt-3 pb-1 text-xs font-medium tracking-wider uppercase">Режим GUI</p>
+                  <Alert className="my-2 border-amber-500/20 bg-amber-100 p-2.75 text-yellow-600 dark:bg-[#2a1f0d] dark:text-amber-400">
+                    <IconAlertCircle className="size-4.5" />
+                    <AlertDescription className="text-xs leading-4.25 tracking-wide text-yellow-600 dark:text-amber-400">
+                      При включении визуализации JSON-коментарии будут утеряны, рекомендуется создать бэкап конфигураций.
+                    </AlertDescription>
+                  </Alert>
+
+                  <FieldGroup className="gap-0!">
+                    {guiSettings.map((item, index) => (
+                      <Fragment key={item.id}>
+                        <SwitchSettingField item={item} checked={settings[item.key]} onToggleSetting={toggleSetting} />
+                        {index < guiSettings.length - 1 && <Separator className="my-0" />}
+                      </Fragment>
+                    ))}
+                    <Separator className="my-0" />
+                    <p className="text-muted-foreground pt-3 pb-1 text-xs font-medium tracking-wider uppercase">Тест подключений</p>
                     <Field orientation="horizontal" className="px-0 py-3">
                       <FieldContent>
                         <FieldLabel htmlFor="ping-mode">Режим теста</FieldLabel>
@@ -1352,24 +1372,6 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
                         </SelectContent>
                       </Select>
                     </Field>
-                  </FieldGroup>
-                </TabsContent>
-
-                <TabsContent value="gui">
-                  <Alert className="my-2 border-amber-500/20 bg-amber-100 p-2.75 text-yellow-600 dark:bg-[#2a1f0d] dark:text-amber-400">
-                    <IconAlertCircle className="size-4.5" />
-                    <AlertDescription className="text-xs leading-4.25 tracking-wide text-yellow-600 dark:text-amber-400">
-                      При включении визуализации JSON-коментарии будут утеряны, рекомендуется создать бэкап конфигураций.
-                    </AlertDescription>
-                  </Alert>
-
-                  <FieldGroup className="gap-0!">
-                    {guiSettings.map((item, index) => (
-                      <Fragment key={item.id}>
-                        <SwitchSettingField item={item} checked={settings[item.key]} onToggleSetting={toggleSetting} />
-                        {index < guiSettings.length - 1 && <Separator className="my-0" />}
-                      </Fragment>
-                    ))}
                   </FieldGroup>
                 </TabsContent>
 
@@ -1575,29 +1577,50 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
           </Tabs>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={!!amneziaOffDialog} onOpenChange={(o) => !o && setAmneziaOffDialog(null)}>
+      <AlertDialog open={!!pluginOffDialog} onOpenChange={(o) => !o && setPluginOffDialog(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отключить плагин Amnezia Premium?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Отключить плагин {pluginOffDialog?.kind === 'redshield' ? 'RedShield VPN' : 'Amnezia Premium'}?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {(() => {
                 const items: string[] = []
-                if (amneziaOffDialog?.nodeCount) items.push(`ноды (${amneziaOffDialog.nodeCount} шт.)`)
-                if (amneziaOffDialog?.groupCount) items.push('селектор-группу')
+                if (pluginOffDialog?.footprint.nodeCount) items.push(`ноды (${pluginOffDialog.footprint.nodeCount} шт.)`)
+                if (pluginOffDialog?.footprint.groupCount) items.push('селектор-группу')
+                const slot = pluginOffDialog?.slotId
                 return (
                   <>
-                    В config.yaml найден импорт Amnezia Premium. При отключении плагина будут удалены блоки с маркерами:{' '}
-                    {items.join(', ') || 'ноды и селектор'}
-                    {amneziaOffDialog?.providerPath ? (
+                    В config.yaml найден импорт {pluginOffDialog?.kind === 'redshield' ? 'RedShield' : 'Amnezia Premium'}. При отключении
+                    плагина будут удалены блоки с маркерами: {items.join(', ') || 'ноды и селектор'}
+                    {pluginOffDialog?.footprint.providerPath ? (
                       <>
-                        , а файл провайдера <span className="font-mono">{amneziaOffDialog.providerPath}</span> — с диска
+                        , а файл провайдера <span className="font-mono">{pluginOffDialog.footprint.providerPath}</span> — с диска
                       </>
                     ) : null}
                     .
                     <br />
                     <br />
                     Изменения сохранятся на устройство автоматически — mihomo перезагрузится без провайдера.
+                    {pluginOffDialog?.kind === 'redshield' ? (
+                      <>
+                        <br />
+                        <br />
+                        <span className="font-medium text-amber-400">
+                          Внимание: слот кабинета RedShield
+                          {slot ? (
+                            <>
+                              {' '}
+                              <span className="font-mono" title={slot}>
+                                «{slot.slice(0, 8)}…»
+                              </span>
+                            </>
+                          ) : null}{' '}
+                          отключение плагина НЕ освобождает — он останется занятым в кабинете (лимит 10). Сначала нажми «Убрать» во вкладке
+                          RedShield или освободи слот вручную в разделе «AmneziaWG 3.1».
+                        </span>
+                      </>
+                    ) : null}
                   </>
                 )
               })()}
@@ -1605,7 +1628,7 @@ export function SettingsModal({ onStripAmneziaBlocks }: { onStripAmneziaBlocks: 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Отмена</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmAmneziaOff()}>Отключить и удалить</AlertDialogAction>
+            <AlertDialogAction onClick={() => void confirmPluginOff()}>Отключить и удалить</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

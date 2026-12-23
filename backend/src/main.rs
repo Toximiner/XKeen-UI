@@ -12,6 +12,7 @@ mod geo;
 mod healthchecker;
 mod logger;
 mod provider_inspector;
+mod redshield;
 mod resolver;
 mod route_test;
 mod settings;
@@ -549,6 +550,14 @@ async fn main() {
         .route(
             "/api/amnezia-premium/list-cache",
             get(amnezia_premium::list_cache_get).put(amnezia_premium::list_cache_put),
+        )
+        .route("/api/redshield/login", post(redshield::login))
+        .route("/api/redshield/list", post(redshield::list))
+        .route("/api/redshield/config", post(redshield::config))
+        .route("/api/redshield/config-remove", post(redshield::config_remove))
+        .route(
+            "/api/redshield/list-cache",
+            get(redshield::list_cache_get).put(redshield::list_cache_put),
         )
         .route(
             "/api/healthcheck",
