@@ -1,7 +1,7 @@
 use axum::Json;
 use axum::http::StatusCode;
 use reqwest::cookie::Jar;
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue, LOCATION};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, LOCATION, USER_AGENT};
 use reqwest::{RequestBuilder, Url};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const MAX_BYTES: usize = 1024 * 1024;
+pub(crate) const DEFAULT_USER_AGENT_VALUE: &str = "default";
 pub(crate) const DEFAULT_USER_AGENT: &str = concat!("XKeen-UI/v", env!("CARGO_PKG_VERSION"));
 type FetchError = (StatusCode, Json<Value>);
 
@@ -58,6 +59,7 @@ struct Downloaded {
     content: String,
     usage: serde_json::Map<String, Value>,
     profile_title: Option<String>,
+    support_url: Option<String>,
 }
 
 pub async fn fetch(Json(input): Json<FetchSubscription>) -> Result<Json<Value>, FetchError> {
@@ -173,7 +175,12 @@ pub(crate) fn parse_request_headers(raw: &str) -> Result<HeaderMap, &'static str
         ) {
             return Err("Этот заголовок нельзя установить вручную");
         }
-        let value = HeaderValue::from_str(value.trim()).map_err(|_| "Некорректное значение заголовка")?;
+        let value = value.trim();
+        let value = if key == USER_AGENT && value.eq_ignore_ascii_case(DEFAULT_USER_AGENT_VALUE) {
+            HeaderValue::from_static(DEFAULT_USER_AGENT)
+        } else {
+            HeaderValue::from_str(value).map_err(|_| "Некорректное значение заголовка")?
+        };
         if key.as_str() == "x-hwid" && headers.get(&key).is_some_and(|previous| previous != value) {
             return Err("Указаны конфликтующие значения x-hwid");
         }
@@ -189,6 +196,7 @@ pub(crate) async fn fetch_subscription(input: FetchSubscription) -> Result<Value
         content,
         usage,
         profile_title,
+        support_url,
     } = tokio::time::timeout(Duration::from_secs(20), download(url, headers))
         .await
         .map_err(|_| error("Подписка не ответила вовремя"))??;
@@ -198,10 +206,21 @@ pub(crate) async fn fetch_subscription(input: FetchSubscription) -> Result<Value
             .await
             .map_err(error)?;
         crate::xray_subscription_nodes::validate_provider_tags(&nodes).map_err(error)?;
-        Ok(json!({ "nodes": nodes, "usage": usage, "managed": true, "profile_title": profile_title }))
+        Ok(json!({
+            "nodes": nodes,
+            "usage": usage,
+            "managed": true,
+            "profile_title": profile_title,
+            "support_url": support_url,
+        }))
     }
     #[cfg(not(any(target_arch = "aarch64", target_arch = "mips")))]
-    Ok(json!({ "content": content, "usage": usage, "profile_title": profile_title }))
+    Ok(json!({
+        "content": content,
+        "usage": usage,
+        "profile_title": profile_title,
+        "support_url": support_url,
+    }))
 }
 
 #[cfg(any(target_arch = "aarch64", target_arch = "mips"))]
@@ -342,6 +361,7 @@ async fn download_with_client(
             };
             (!title.trim().is_empty() && title.len() <= 256 && !title.chars().any(char::is_control)).then_some(title)
         });
+        let support_url = subscription_support_url(response.headers());
         let header = |key| {
             response
                 .headers()
@@ -375,6 +395,7 @@ async fn download_with_client(
             content,
             usage,
             profile_title,
+            support_url,
         });
     }
     Err(error("Слишком много перенаправлений"))
@@ -412,6 +433,16 @@ fn decompress_gzip(compressed: &[u8]) -> Result<Vec<u8>, FetchError> {
         return Err(error("Подписка превышает 1 МБ после распаковки"));
     }
     Ok(expanded)
+}
+
+fn subscription_support_url(headers: &HeaderMap) -> Option<String> {
+    let value = headers.get("support-url")?;
+    let url = std::str::from_utf8(value.as_bytes()).ok()?.trim();
+    if url.is_empty() || url.len() > 1024 || url.chars().any(char::is_control) {
+        return None;
+    }
+    let parsed = Url::parse(url).ok()?;
+    matches!(parsed.scheme(), "http" | "https").then(|| url.to_owned())
 }
 
 fn subscription_usage(headers: &HeaderMap) -> serde_json::Map<String, Value> {
@@ -669,10 +700,29 @@ mod tests {
     }
 
     #[test]
+    fn default_user_agent_header_resolves_to_the_panel_version() {
+        let headers = parse_request_headers("User-Agent: default").unwrap();
+        assert_eq!(
+            headers.get(USER_AGENT).and_then(|value| value.to_str().ok()),
+            Some(DEFAULT_USER_AGENT)
+        );
+
+        let headers = parse_request_headers("User-Agent: custom").unwrap();
+        assert_eq!(
+            headers.get(USER_AGENT).and_then(|value| value.to_str().ok()),
+            Some("custom")
+        );
+    }
+
+    #[test]
     fn preview_revision_uses_the_effective_request_headers() {
         let revision = |headers| subscription_revision("https://example.test/sub", headers, &Value::Null);
         let default_headers = format!("user-agent: {DEFAULT_USER_AGENT}\nx-hwid : test ");
         assert_eq!(revision("X-HWID: test"), revision(&default_headers));
+        assert_eq!(
+            revision("User-Agent: default\nX-HWID: test"),
+            revision(&default_headers)
+        );
         assert_eq!(
             revision("User-Agent: custom\nX-HWID: test"),
             revision("x-hwid:test\nuser-agent:custom")
@@ -775,6 +825,29 @@ mod tests {
             .to_string();
         headers.insert("retry-after", HeaderValue::from_str(&date).unwrap());
         assert!((598..=600).contains(&retry_delay(&headers)));
+    }
+
+    #[test]
+    fn reads_only_safe_support_url_header() {
+        let mut headers = HeaderMap::new();
+        assert_eq!(subscription_support_url(&headers), None);
+        headers.insert(
+            "support-url",
+            HeaderValue::from_static(" https://example.test/support "),
+        );
+        assert_eq!(
+            subscription_support_url(&headers).as_deref(),
+            Some("https://example.test/support")
+        );
+        headers.insert("support-url", HeaderValue::from_static("http://example.test/help"));
+        assert_eq!(
+            subscription_support_url(&headers).as_deref(),
+            Some("http://example.test/help")
+        );
+        headers.insert("support-url", HeaderValue::from_static("javascript:alert(1)"));
+        assert_eq!(subscription_support_url(&headers), None);
+        headers.insert("support-url", HeaderValue::from_static("not a url"));
+        assert_eq!(subscription_support_url(&headers), None);
     }
 
     #[test]

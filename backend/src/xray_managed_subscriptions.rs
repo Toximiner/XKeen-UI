@@ -69,6 +69,8 @@ struct Saved {
     retry_attempts: u32,
     last_error: Option<String>,
     usage: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    support_url: Option<String>,
 }
 
 fn files(id: &str) -> SubscriptionFiles {
@@ -81,6 +83,10 @@ fn valid_config_name(name: &str) -> bool {
             .strip_prefix("04_subscription_")
             .and_then(|name| name.strip_suffix("_tail.json"))
             .is_some_and(|number| !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()))
+        || name
+            .strip_prefix("04_subscription")
+            .and_then(|name| name.strip_suffix("_tail.json"))
+            .is_some_and(|number| number.len() >= 2 && number.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 fn files_for(config_dir: &Path, store: &Path, id: &str, config_name: Option<&str>) -> SubscriptionFiles {
@@ -404,6 +410,7 @@ async fn add(State(state): State<AppState>, Json(mut settings): Json<Settings>) 
         retry_attempts: 0,
         last_error: None,
         usage: None,
+        support_url: None,
     };
     reply(update(Some(&state), saved, &mut 300).await.map(|record| json!(record)))
 }
@@ -782,12 +789,8 @@ where
     F: FnMut(std::path::PathBuf) -> Fut,
     Fut: Future<Output = bool>,
 {
-    for index in 0..10000 {
-        let name = if index == 0 {
-            "04_subscription_tail.json".to_owned()
-        } else {
-            format!("04_subscription_{index}_tail.json")
-        };
+    for index in 1..=10000 {
+        let name = format!("04_subscription{index:02}_tail.json");
         let candidate = config_dir.join(&name);
         if !occupied.contains(&candidate)
             && !fs::try_exists(&candidate)
@@ -874,7 +877,7 @@ fn validate_headers(headers: &BTreeMap<String, String>) -> Result<(), String> {
     Ok(())
 }
 
-/// Keeps only the headers supplied by the frontend (adding default User-Agent if absent).
+/// Keeps only the headers supplied by the frontend (adding the `default` User-Agent if absent).
 fn normalize_headers(headers: &mut BTreeMap<String, String>) -> Result<(), String> {
     if headers
         .keys()
@@ -887,7 +890,7 @@ fn normalize_headers(headers: &mut BTreeMap<String, String>) -> Result<(), Strin
     if !headers.keys().any(|name| name.eq_ignore_ascii_case("user-agent")) {
         headers.insert(
             "User-Agent".into(),
-            crate::xray_subscriptions::DEFAULT_USER_AGENT.to_owned(),
+            crate::xray_subscriptions::DEFAULT_USER_AGENT_VALUE.to_owned(),
         );
     }
     if let Some(key) = headers.keys().find(|name| name.eq_ignore_ascii_case("x-hwid")).cloned() {
@@ -1358,6 +1361,7 @@ where
         saved.retry_attempts = 0;
         saved.last_error = None;
         saved.usage = response.get("usage").cloned();
+        saved.support_url = response.get("support_url").and_then(Value::as_str).map(str::to_owned);
         write_atomic(
             &paths.metadata,
             &serde_json::to_string(&saved).map_err(|_| "Ошибка сохранения")?,
@@ -1634,18 +1638,18 @@ mod tests {
             let observed = observed.clone();
             async move {
                 observed.lock().unwrap().push(candidate.clone());
-                candidate.file_name().unwrap() != "04_subscription_tail.json"
+                candidate.file_name().unwrap() != "04_subscription01_tail.json"
             }
         })
         .await
         .unwrap()
         .unwrap();
 
-        assert_eq!(selected.1, "04_subscription_1_tail.json");
+        assert_eq!(selected.1, "04_subscription02_tail.json");
         assert_eq!(calls.lock().unwrap().len(), 2);
         assert_eq!(
             calls.lock().unwrap()[0].file_name().unwrap(),
-            "04_subscription_tail.json"
+            "04_subscription01_tail.json"
         );
         let _ = fs::remove_dir_all(config_dir).await;
     }
@@ -1962,6 +1966,7 @@ mod tests {
             retry_attempts: 0,
             last_error: None,
             usage: None,
+            support_url: None,
         };
         let records = [saved];
 
@@ -2092,6 +2097,7 @@ mod tests {
             retry_attempts: 0,
             last_error: None,
             usage: None,
+            support_url: None,
         };
         let opened_revision = edit_revision(&saved);
         saved.success_ts = Some(now());
@@ -2132,6 +2138,13 @@ mod tests {
         let mut without_hwid = BTreeMap::from([("User-Agent".to_owned(), "test".to_owned())]);
         normalize_headers(&mut without_hwid).unwrap();
         assert!(!without_hwid.contains_key("x-hwid"));
+
+        let mut defaults = BTreeMap::new();
+        normalize_headers(&mut defaults).unwrap();
+        assert_eq!(
+            defaults.get("User-Agent").map(String::as_str),
+            Some(crate::xray_subscriptions::DEFAULT_USER_AGENT_VALUE)
+        );
 
         let mut empty = BTreeMap::from([("x-hwid".to_owned(), String::new())]);
         assert!(normalize_headers(&mut empty).is_err());
@@ -2184,6 +2197,7 @@ mod tests {
             retry_attempts: 0,
             last_error: None,
             usage: None,
+            support_url: None,
         };
         write_atomic(&paths.metadata, &serde_json::to_string(&saved).unwrap())
             .await
@@ -2247,6 +2261,7 @@ mod tests {
             retry_attempts: 0,
             last_error: None,
             usage: None,
+            support_url: None,
         };
         let attempted: Vec<_> = due_ids(
             vec![
@@ -2309,10 +2324,11 @@ mod tests {
             retry_attempts: 0,
             last_error: None,
             usage: None,
+            support_url: None,
         };
         let first = json!({"nodes":[{"tag":"node","protocol":"socks","settings":{
             "servers":[{"address":"127.0.0.1","port":1080}]
-        }}]});
+        }}],"support_url":"https://example.test/support"});
         let saved = apply_downloaded(
             None,
             saved,
@@ -2326,6 +2342,7 @@ mod tests {
         .unwrap();
         let before_config = fs::read_to_string(&paths.config).await.unwrap();
         assert_eq!(saved.settings.headers.get("x-hwid").map(String::as_str), Some("fixed"));
+        assert_eq!(saved.support_url.as_deref(), Some("https://example.test/support"));
         assert!(saved.settings.preview_revision.is_none());
         assert!(saved.next_update > now());
 

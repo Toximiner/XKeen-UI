@@ -50,7 +50,13 @@ import {
   type ThemeMode,
 } from './lib/types'
 import { cn, parseClashApiCredentials } from './lib/utils'
-import { parseXraySubscriptionResponse, planXraySubscription, readSubscriptions, updateXrayOutbounds } from './lib/xray-subscription-config'
+import {
+  normalizeSupportUrl,
+  parseXraySubscriptionResponse,
+  planXraySubscription,
+  readSubscriptions,
+  updateXrayOutbounds,
+} from './lib/xray-subscription-config'
 import { parse as parseJsonc } from 'jsonc-parser'
 
 function useThemeMode(theme: ThemeMode) {
@@ -327,7 +333,6 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
             hideUnavailableProxiesCounter: data.clash_api?.hide_unavailable_proxies_counter ?? 3,
             proxySortOrder: data.clash_api?.proxy_sort_order ?? 'default',
             autoDns: data.clash_api?.auto_dns ?? 'disabled',
-            timezone: data.log.timezone,
             authEnabled: !!data.auth?.enabled,
             multiRouter: data.plugins?.multi_router ?? false,
             amneziaPremium: data.plugins?.amnezia_premium ?? false,
@@ -341,9 +346,21 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
       }
     }
 
+    const loadTimezone = async () => {
+      try {
+        const data = await apiCall<any>('GET', 'timezone')
+        if (data.success && typeof data.timezone === 'number') {
+          dispatch({ type: 'SET_SETTINGS', settings: { timezone: data.timezone } })
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
     const init = async () => {
       try {
         await loadSettings()
+        await loadTimezone()
         const currentCore = await checkStatus()
         if (currentCore) loadConfigs(currentCore)
         checkVersion(true)
@@ -686,7 +703,13 @@ function AppContent({ onLogout }: { onLogout: () => void }) {
                 JSON.stringify(
                   saved.map((entry) =>
                     entry.url === subscription.url
-                      ? { ...entry, nodes, usage: result.usage ?? entry.usage, refreshedAt: Date.now() }
+                      ? {
+                          ...entry,
+                          nodes,
+                          usage: result.usage ?? entry.usage,
+                          supportUrl: normalizeSupportUrl(result.support_url) ?? entry.supportUrl,
+                          refreshedAt: Date.now(),
+                        }
                       : entry
                   )
                 )
