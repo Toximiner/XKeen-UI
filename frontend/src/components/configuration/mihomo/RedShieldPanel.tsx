@@ -34,6 +34,8 @@ import {
   IconRefresh,
   IconRestore,
   IconSearch,
+  IconStar,
+  IconStarFilled,
   IconTrash,
   IconX,
 } from '@tabler/icons-react'
@@ -123,6 +125,7 @@ const LS_WRITE_FAIL = 'redshield-write-fail'
 const LS_HOST_PREFS = 'redshield-host-prefs'
 const LS_APPLIED_PREFS = 'redshield-applied-prefs'
 const LS_LAST_WRITE = 'redshield-last-write'
+const LS_FAVORITES = 'redshield-favorites'
 
 interface StuckSlot {
   slot: string
@@ -251,7 +254,20 @@ function CountryPicker({
   freeDisabled?: boolean
 }) {
   const [query, setQuery] = useState('')
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    const stored = lsRead<unknown>(LS_FAVORITES, [])
+
+    return Array.isArray(stored) ? stored.filter((c): c is string => typeof c === 'string') : []
+  })
   const searchRef = useRef<HTMLInputElement>(null)
+
+  const toggleFavorite = (code: string) => {
+    setFavorites((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]))
+  }
+
+  useEffect(() => {
+    lsWrite(LS_FAVORITES, favorites)
+  }, [favorites])
 
   useEffect(() => {
     setQuery('')
@@ -259,10 +275,12 @@ function CountryPicker({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return countries
+    const base = !q ? countries : countries.filter((c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q))
+    // Избранные — первыми, стабильно: порядок API внутри каждой группы.
+    const favSet = new Set(favorites)
 
-    return countries.filter((c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q))
-  }, [countries, query])
+    return [...base.filter((c) => favSet.has(c.code)), ...base.filter((c) => !favSet.has(c.code))]
+  }, [countries, query, favorites])
 
   return (
     <>
@@ -339,6 +357,24 @@ function CountryPicker({
                 <span className={cn('leading-none', isSelected || isCurrent ? 'text-lg' : 'text-lg')}>{flag || '🌐'}</span>
 
                 <span className={cn('min-w-0 flex-1 truncate text-sm', isCurrent && 'font-semibold')}>{c.name}</span>
+
+                {/* Звезда — всегда справа после имени, до host и бейджей. Клик не выбирает/не отменяет страну. */}
+                <button
+                  type="button"
+                  className={cn(
+                    'shrink-0 cursor-pointer',
+                    favorites.includes(c.code) ? 'text-amber-400 hover:text-amber-300' : 'text-muted-foreground hover:text-amber-300'
+                  )}
+                  aria-label={favorites.includes(c.code) ? `Убрать из избранного: ${c.name}` : `В избранное: ${c.name}`}
+                  aria-pressed={favorites.includes(c.code)}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    toggleFavorite(c.code)
+                  }}
+                >
+                  {favorites.includes(c.code) ? <IconStarFilled className="size-4" /> : <IconStar className="size-4" />}
+                </button>
 
                 <span className="text-muted-foreground hidden max-w-44 truncate font-mono text-[11px] xl:block">{c.host}</span>
 
