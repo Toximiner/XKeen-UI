@@ -153,7 +153,7 @@ interface ConfigTabProps {
   currentCore: string
   isActive: boolean
   isPanelVisible: boolean
-  subscriptionId?: string
+  subscription?: ManagedSubscription
   showToast: (msg: string, type?: 'success' | 'error') => void
   onRefreshConfigs: () => Promise<Config[]>
   withContextMenu?: boolean
@@ -173,7 +173,7 @@ function ConfigTab({
   currentCore,
   isActive,
   isPanelVisible,
-  subscriptionId,
+  subscription,
   showToast,
   onRefreshConfigs,
   onHideFile,
@@ -181,6 +181,7 @@ function ConfigTab({
   onNavigateToSection,
   withContextMenu = false,
 }: ConfigTabProps) {
+  const subscriptionId = subscription?.id
   const [dialogData, setDialogData] = useState<DialogState>(null)
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [deletingFile, setDeletingFile] = useState(false)
@@ -205,7 +206,7 @@ function ConfigTab({
   const isTouchDevice = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
   const isCoreMihomo = currentCore === 'mihomo'
   const fileName = config.file.split('/').pop() ?? config.file
-  const tabLabel = fileName.replace(/\.[^.]+$/, '')
+  const tabLabel = subscription?.settings.name.trim() || fileName.replace(/\.[^.]+$/, '')
   const isMainMihomoConfig = fileName.toLowerCase() === 'config.yaml'
   const availableSections = useMemo(
     () => (isCoreMihomo && isMainMihomoConfig && !isXkeenFile(config.file) ? getMihomoSections(config.content) : []),
@@ -354,14 +355,38 @@ function ConfigTab({
 
   const fileExt = useMemo(() => {
     if (!dialogData || dialogData.type === 'delete') return ''
-    if (dialogData.type === 'rename') return dialogData.file.match(/(\.[^.]+)$/)?.[1] ?? ''
+    if (dialogData.type === 'rename') {
+      if (subscription) return ''
+      return dialogData.file.match(/(\.[^.]+)$/)?.[1] ?? ''
+    }
     return dialogData.isLst ? '.lst' : isCoreMihomo ? '.yaml' : '.json'
-  }, [dialogData, isCoreMihomo])
+  }, [dialogData, isCoreMihomo, subscription])
 
   async function commitDialog() {
     if (!dialogData || deletingFileRef.current) return
     const val = inputValue.trim()
     const ext = fileExt
+
+    if (dialogData.type === 'rename' && subscription) {
+      if (!val) return
+      try {
+        const result = await apiCall<{ success: boolean; error?: string }>('POST', 'xray/subscriptions/' + subscription.id, {
+          ...subscription.settings,
+          name: val,
+          edit_revision: subscription.edit_revision,
+        })
+        if (!result.success) {
+          showToast(`Ошибка: ${result.error || 'Не удалось переименовать подписку'}`, 'error')
+          return
+        }
+        showToast(`Подписка переименована в "${val}"`)
+        window.dispatchEvent(new Event(MANAGED_XRAY_SUBSCRIPTIONS_CHANGED))
+        closeDialog()
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Не удалось переименовать подписку', 'error')
+      }
+      return
+    }
 
     let req: { method: 'POST' | 'PATCH' | 'DELETE'; body: Record<string, any>; msg: string }
 
@@ -500,11 +525,12 @@ function ConfigTab({
           <ContextMenuItem
             disabled={isProtected}
             onSelect={() => {
-              const name =
-                config.file
-                  .split('/')
-                  .pop()
-                  ?.replace(/\.[^.]+$/, '') ?? ''
+              const name = subscription
+                ? subscription.settings.name
+                : (config.file
+                    .split('/')
+                    .pop()
+                    ?.replace(/\.[^.]+$/, '') ?? '')
               setInputValue(name)
               openDialog({ type: 'rename', file: config.file })
             }}
@@ -552,14 +578,16 @@ function ConfigTab({
           </>
         ) : (
           <>
-            <p className="text-sm font-medium">{dialogData?.type === 'create' ? 'Создать файл' : 'Переименовать файл'}</p>
+            <p className="text-sm font-medium">
+              {dialogData?.type === 'create' ? 'Создать файл' : subscription ? 'Переименовать подписку' : 'Переименовать файл'}
+            </p>
             <InputGroup>
               <InputGroupInput
                 ref={inputRef}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && commitDialog()}
-                placeholder="Имя файла"
+                placeholder={subscription ? 'Название подписки' : 'Имя файла'}
               />
               {fileExt && (
                 <InputGroupAddon align="inline-end">
@@ -655,10 +683,10 @@ export function ConfigPanel({
     const firstVisible = configs.findIndex((c) => !hiddenConfigFiles.includes(c.file))
     return firstVisible >= 0 ? firstVisible : 0
   }, [configs, activeConfigFile, hiddenConfigFiles])
-  const [subscriptionIdByFile, setSubscriptionIdByFile] = useState<Record<string, string>>({})
+  const [subscriptionByFile, setSubscriptionByFile] = useState<Record<string, ManagedSubscription>>({})
   useEffect(() => {
     if (currentCore !== 'xray') {
-      setSubscriptionIdByFile({})
+      setSubscriptionByFile({})
       return
     }
     let disposed = false
@@ -666,12 +694,12 @@ export function ConfigPanel({
       void apiCall<{ success: boolean; data?: ManagedSubscription[] }>('GET', 'xray/subscriptions')
         .then((result) => {
           if (disposed || !result.success || !result.data) return
-          const next: Record<string, string> = {}
+          const next: Record<string, ManagedSubscription> = {}
           for (const record of result.data) {
             if (!record.config_name) continue
-            next[record.config_name] = record.id
+            next[record.config_name] = record
           }
-          setSubscriptionIdByFile(next)
+          setSubscriptionByFile(next)
         })
         .catch(() => {})
     }
@@ -1498,7 +1526,14 @@ export function ConfigPanel({
 
   const isAnyGui = isRoutingGui || isLogGui || isOutboundsGui
 
-  const coreConfigs = configs.filter((c) => !isXkeenFile(c.file) && !hiddenConfigFiles.includes(c.file))
+  const coreConfigs = useMemo(() => {
+    const visible = configs.filter((c) => !isXkeenFile(c.file) && !hiddenConfigFiles.includes(c.file))
+    const regular = visible.filter((c) => !subscriptionByFile[fileBaseName(c.file)])
+    const subscriptions = visible
+      .filter((c) => subscriptionByFile[fileBaseName(c.file)])
+      .sort((a, b) => fileBaseName(a.file).localeCompare(fileBaseName(b.file)))
+    return [...regular, ...subscriptions]
+  }, [configs, hiddenConfigFiles, subscriptionByFile])
   const xkeenConfigs = configs.filter((c) => isXkeenFile(c.file) && !hiddenConfigFiles.includes(c.file))
 
   const hideConfigFile = useCallback(
@@ -1892,7 +1927,7 @@ export function ConfigPanel({
                               currentCore={currentCore}
                               isActive={config.file === activeConfigFile}
                               isPanelVisible={currentPanel === 'config'}
-                              subscriptionId={subscriptionIdByFile[fileBaseName(config.file)]}
+                              subscription={subscriptionByFile[fileBaseName(config.file)]}
                               showToast={showToast}
                               onRefreshConfigs={refreshConfigsAndEditor}
                               onOpenHistory={openConfigHistory}
@@ -1912,7 +1947,7 @@ export function ConfigPanel({
                               currentCore={currentCore}
                               isActive={config.file === activeConfigFile}
                               isPanelVisible={currentPanel === 'config'}
-                              subscriptionId={subscriptionIdByFile[fileBaseName(config.file)]}
+                              subscription={subscriptionByFile[fileBaseName(config.file)]}
                               showToast={showToast}
                               onRefreshConfigs={refreshConfigsAndEditor}
                               onOpenHistory={openConfigHistory}
