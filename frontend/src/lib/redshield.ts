@@ -230,7 +230,15 @@ export async function rsList(c: RedShieldCreds, auth?: RsAuth): Promise<RsListRe
     }
   }
 
-  return postJson<RsListResult>('/api/redshield/list', { ...c, token: auth?.token, domain: auth?.domain || c.domain.trim() || undefined })
+  const list = await postJson<RsListResult>('/api/redshield/list', {
+    ...c,
+    token: auth?.token,
+    domain: auth?.domain || c.domain.trim() || undefined,
+  })
+  // Защита от кривого 200 (неожиданная схема): лучше понятная ошибка, чем падение панели на countries.
+  if (!Array.isArray(list?.countries)) throw new Error('Неожиданный формат ответа списка стран.')
+
+  return list
 }
 
 /** Конфиг страны: POST /awg3/ (создать слот) → POST /awg3/dl/2 (забрать .conf).
@@ -263,7 +271,7 @@ export async function rsConfig(
     }
   }
 
-  return postJson<RsConfigResult>('/api/redshield/config', {
+  const conf = await postJson<RsConfigResult>('/api/redshield/config', {
     ...c,
     token: auth.token,
     domain: auth.domain,
@@ -275,6 +283,12 @@ export async function rsConfig(
     ad: filters.ad,
     tracker: filters.tracker,
   })
+  // Защита от кривого 200: без слота/конфа импорт продолжать нельзя — пасть с внятной ошибкой.
+  if (!conf?.auth?.token || typeof conf.slot_id !== 'string' || typeof conf.ini !== 'string') {
+    throw new Error('Неожиданный формат ответа конфига ноды.')
+  }
+
+  return conf
 }
 
 /** Убрать страну: DELETE /awg3/{id} (слот освобождается, нода уходит из профиля). */
